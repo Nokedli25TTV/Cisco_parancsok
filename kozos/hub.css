@@ -146,6 +146,15 @@ kbd {
   color: var(--fg);
   background: color-mix(in oklch, var(--accent) 16%, transparent);
 }
+/* Elválasztó a Tanulás és az Osztály menücsoport között */
+.hub-nav-sep {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--border-strong);
+}
 
 .hub-actions { display: flex; align-items: center; gap: 8px; }
 .hub-actions .btn-small { min-height: 36px; max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; line-height: 34px; }
@@ -328,6 +337,8 @@ kbd {
   background: color-mix(in oklch, var(--accent) 15%, transparent);
   color: var(--fg);
 }
+.chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.chip:disabled:hover { color: var(--fg-muted); border-color: var(--border); }
 .chip-count { color: var(--fg-faint); font: 500 12px var(--font-mono); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -398,7 +409,7 @@ kbd {
   color: var(--fg-muted);
   font: 400 13px/1.7 var(--font-mono);
 }
-.bells b { display: inline-block; width: 2.2ch; color: var(--fg-faint); font-weight: 500; }
+.bells b { display: inline-block; width: 3.2ch; color: var(--fg-faint); font-weight: 500; }
 .bells li[data-now] { color: var(--fg); }
 .bells li[data-now] b { color: var(--accent); }
 

@@ -34,63 +34,13 @@
   <main id="main" class="page">
     <div class="page-head">
       <p id="todayWeek" class="eyebrow"></p>
-      <h1 id="todayTitle" class="page-title"></h1>
+      <h1 class="page-title">Mit gyakorolsz ma?</h1>
     </div>
 
-    <!-- ===== Hirdetések (csak belépett tagnak; a JS tölti fel és jeleníti meg) ===== -->
-    <section id="hirdetesek" class="notices" aria-labelledby="noticeTitle" hidden>
-      <h2 id="noticeTitle" class="eyebrow">Hirdetések</h2>
-      <div id="noticeList"></div>
-      <form id="noticeForm" class="notice-form" hidden>
-        <label class="label" for="noticeText">Új hirdetés</label>
-        <textarea id="noticeText" class="field area" rows="2" maxlength="600" placeholder="pl. Holnap elmarad az 1. óra" required></textarea>
-        <div class="notice-form-row">
-          <label class="check"><input id="noticePin" type="checkbox"> Kitűzöm</label>
-          <label class="check">Eddig látszik: <input id="noticeUntil" class="field field-small" type="date"></label>
-          <button class="btn btn-small btn-primary" type="submit">Közzéteszem</button>
-        </div>
-        <p id="noticeMsg" class="form-note bad" role="alert"></p>
-      </form>
-    </section>
-
-    <!-- ===== Most: hányadik óra van, mennyi van még hátra ===== -->
-    <div class="now">
-      <section class="panel" aria-labelledby="nowLabel">
-        <p id="nowLabel" class="eyebrow">Most</p>
-        <p id="nowBig" class="now-big" aria-live="polite"></p>
-        <p id="nowSub" class="now-sub"></p>
-        <div id="nowBar" class="bar" hidden><span></span></div>
-      </section>
-      <section class="panel" aria-labelledby="bellLabel">
-        <p id="bellLabel" class="eyebrow">Csengetési rend</p>
-        <ul id="bells" class="bells"></ul>
-      </section>
-    </div>
-
-    <!-- ===== Visszaszámlálók ===== -->
-    <section class="section" aria-labelledby="cdTitle">
-      <div class="section-head">
-        <h2 id="cdTitle" class="section-title">Visszaszámlálók</h2>
-        <span class="section-note">A sajátjaid csak ezen az eszközön látszanak</span>
-      </div>
-      <div id="countdowns" class="countdowns"></div>
-      <form id="cdForm" class="cd-form" autocomplete="off">
-        <div>
-          <label class="label" for="cdName">Mire számolsz vissza?</label>
-          <input id="cdName" class="field" type="text" maxlength="60" placeholder="pl. Hálózat doga, őszi szünet, vizsga" required>
-        </div>
-        <div>
-          <label class="label" for="cdDate">Dátum</label>
-          <input id="cdDate" class="field" type="date" required>
-        </div>
-        <button class="btn btn-primary" type="submit">Hozzáadás</button>
-      </form>
-    </section>
-
-    <!-- ===== Modulok ===== -->
+    <!-- ===== Tanulás ===== -->
     <section class="section" aria-labelledby="modTitle">
       <div class="section-head">
-        <h2 id="modTitle" class="section-title">Hová mész?</h2>
+        <h2 id="modTitle" class="section-title">Tanulás</h2>
       </div>
       <div class="grid">
         <a class="tile" href="parancstar/" style="--tone: var(--cat-switching)">
@@ -118,13 +68,38 @@
           <span id="practiceMeta" class="tile-meta">még nem volt próbavizsgád</span>
         </a>
       </div>
-      <p id="privatNote" class="section-note" style="margin-top:14px"></p>
-      <p class="section-note" style="margin-top:6px">Net nélkül is kell? <a href="https://github.com/Nokedli25TTV/Cisco_parancsok/archive/refs/heads/main.zip">Töltsd le az egész oldalt ZIP-ben</a>, csomagold ki, és nyisd meg benne az <code>index.html</code> fájlt – a parancstárak, a jegyzetek és a gyakorló szerver nélkül is működnek.</p>
+      <p class="section-note" style="margin-top:14px">Net nélkül is kell? <a href="https://github.com/Nokedli25TTV/Cisco_parancsok/archive/refs/heads/main.zip">Töltsd le az egész oldalt ZIP-ben</a>, csomagold ki, és nyisd meg benne az <code>index.html</code> fájlt – a parancstárak, a jegyzetek és a gyakorló szerver nélkül is működnek.</p>
+    </section>
+
+    <!-- ===== Osztály: a napi, osztályhoz kötött információk külön oldalon ===== -->
+    <section class="section" aria-labelledby="classTitle">
+      <div class="section-head">
+        <h2 id="classTitle" class="section-title">Osztály</h2>
+      </div>
+      <div class="grid">
+        <a class="tile" href="osztaly/" style="--tone: var(--cat-segedlet)">
+          <span class="tile-icon" aria-hidden="true"><svg class="hub-icon" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5h4"/></svg></span>
+          <span class="tile-title">Ma az osztályban</span>
+          <span class="tile-desc">Hányadik óra van most, csengetési rend, visszaszámlálók, belépve hirdetések és a mai óráid.</span>
+          <span class="tile-meta">csengetés · visszaszámlálók · hirdetések</span>
+        </a>
+        <a class="tile" href="naptar/" data-priv hidden style="--tone: var(--cat-security)">
+          <span class="tile-icon" aria-hidden="true"><svg class="hub-icon" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+          <span class="tile-title">Naptár</span>
+          <span class="tile-desc">Dolgozatok, beadandók, vizsgák és szünetek, teendőkkel.</span>
+          <span class="tile-meta">belépéssel</span>
+        </a>
+        <a class="tile" href="orarend/" data-priv hidden style="--tone: var(--cat-ipv6)">
+          <span class="tile-icon" aria-hidden="true"><svg class="hub-icon" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M9 9.5v10M14.5 9.5v10"/></svg></span>
+          <span class="tile-title">Órarend</span>
+          <span class="tile-desc">Heti órarend A és B csoportra, teremmel és tanárral.</span>
+          <span class="tile-meta">belépéssel</span>
+        </a>
+      </div>
     </section>
   </main>
 
   <script src="kozos/hub.js"></script>
-  <script src="kozos/adatok.js"></script>
   <script src="kozos/kezdolap.js"></script>
 </body>
 </html>

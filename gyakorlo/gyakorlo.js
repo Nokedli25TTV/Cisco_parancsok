@@ -26,7 +26,8 @@ const CARD_KEY = 'hub-kartyak';      // { kártyaId: { b: doboz 1–5, d: 'ÉÉ�
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
-const norm = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
+/** Összevetéshez: kisbetű, egységes szóköz, ékezet nélkül ("Időszelet" → "idoszelet") */
+const norm = (s) => String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
 const temaNev = (id) => (TEMAK.find((t) => t.id === id) || PARANCSTEMAK.find((t) => t.id === id) || { nev: id }).nev;
 
 let cleanup = null;                  // az aktuális nézet takarítója (időzítő, billentyűfigyelő)
@@ -274,6 +275,7 @@ function viewQuizSetup(mode) {
             <button class="chip" type="button" data-id="parancs" aria-pressed="true">Parancsbeírás</button>
             <button class="chip" type="button" data-id="alhalo" aria-pressed="true">Alhálózat-számítás</button>
           </div>
+          <p id="extrasNote" class="section-note" style="margin-top:8px" hidden>Parancsbeírás és alhálózat-számítás csak hálózati téma mellett kerül a vizsgába.</p>
         </div>` : ''}
         <div class="setup-group">
           <span class="label">Kérdések száma</span>
@@ -285,7 +287,21 @@ function viewQuizSetup(mode) {
       </div>
     </div>`);
 
-  bindChips(main.querySelector('[data-chips]'), selected);
+  /** Vizsgán: az extrák csak akkor választhatók, ha a kijelölt témák mellett jöhetnek */
+  function updateExtras() {
+    if (!isExam) return;
+    const temak = [...selected];
+    const avail = { parancs: vizsgaParancsok(temak).length > 0, alhalo: vizsgaAlhalo(temak) };
+    main.querySelectorAll('#extras .chip').forEach((chip) => {
+      const ok = avail[chip.dataset.id];
+      chip.disabled = !ok;
+      chip.setAttribute('aria-pressed', String(ok && extras[chip.dataset.id]));
+    });
+    main.querySelector('#extrasNote').hidden = avail.parancs && avail.alhalo;
+  }
+
+  bindChips(main.querySelector('[data-chips]'), selected, updateExtras);
+  updateExtras();
 
   main.querySelector('#counts').addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
@@ -297,7 +313,7 @@ function viewQuizSetup(mode) {
   if (isExam) {
     main.querySelector('#extras').addEventListener('click', (e) => {
       const chip = e.target.closest('.chip');
-      if (!chip) return;
+      if (!chip || chip.disabled) return;
       extras[chip.dataset.id] = !extras[chip.dataset.id];
       chip.setAttribute('aria-pressed', String(extras[chip.dataset.id]));
     });
@@ -308,6 +324,14 @@ function viewQuizSetup(mode) {
   });
 }
 
+/** A próbavizsga extrái csak a hozzájuk illő kvíztémák mellett jöhetnek:
+ *  csak Linux-témára nem kerül IOS-parancs és alhálózat-számítás */
+const vizsgaParancsok = (temak) => PARANCSFELADATOK.filter((f) => {
+  const pt = PARANCSTEMAK.find((t) => t.id === f.t);
+  return f.lepesek.length === 1 && Boolean(pt) && (pt.kviz || []).some((id) => temak.includes(id));
+});
+const vizsgaAlhalo = (temak) => ALHALO_KVIZTEMAK.some((id) => temak.includes(id));
+
 function buildItems(temak, count, extras) {
   const pool = shuffle(KERDESEK.filter((k) => temak.includes(k.t))).map(itemFromQuestion);
   const items = [];
@@ -315,10 +339,9 @@ function buildItems(temak, count, extras) {
   // Vizsgán a kérdések kb. 15–15%-a parancsbeírás és alhálózat
   const share = Math.max(1, Math.round(count * 0.15));
   if (extras.parancs) {
-    const single = shuffle(PARANCSFELADATOK.filter((f) => f.lepesek.length === 1));
-    items.push(...single.slice(0, share).map(itemFromCommand));
+    items.push(...shuffle(vizsgaParancsok(temak)).slice(0, share).map(itemFromCommand));
   }
-  if (extras.alhalo) {
+  if (extras.alhalo && vizsgaAlhalo(temak)) {
     for (let i = 0; i < share; i++) items.push(itemFromSubnet());
   }
 
