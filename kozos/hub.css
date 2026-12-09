@@ -643,6 +643,8 @@ kbd {
 }
 .feedback-title { font-weight: 600; }
 .feedback p { margin-top: 4px; color: var(--fg-muted); }
+.feedback .feedback-title.ok { color: var(--t-ok); }
+.feedback .feedback-title.bad { color: var(--t-bad); }
 
 .stage-foot {
   display: flex;

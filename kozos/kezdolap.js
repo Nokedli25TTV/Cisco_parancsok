@@ -28,6 +28,9 @@
   const last = (data.vizsgak || [])[0];
   if (last) $('practiceMeta').textContent = `legutóbbi próbavizsga: ${last.pct}%`;
 
+  const verseny = (Hub.store.get('hub-verseny', {}).vizsgak || [])[0];
+  if (verseny) $('versenyMeta').textContent = `legutóbbi próbaverseny: ${verseny.pont} / ${verseny.max} pont`;
+
   /* ---------- Belépős csempék: csak bekapcsolt adatbázissal ---------- */
   if (Hub.config.key) document.querySelectorAll('[data-priv]').forEach((el) => { el.hidden = false; });
 })();

@@ -32,6 +32,7 @@ const Hub = (() => {
     { id: 'linux',      label: 'Linux',      href: `${root}/linux/`,       csoport: 'tanulas' },
     { id: 'jegyzetek',  label: 'Jegyzetek',  href: `${root}/jegyzetek/`,   csoport: 'tanulas' },
     { id: 'gyakorlo',   label: 'Gyakorló',   href: `${root}/gyakorlo/`,    csoport: 'tanulas' },
+    { id: 'verseny',    label: 'Verseny',    href: `${root}/verseny/`,     csoport: 'tanulas' },
     { id: 'osztaly',    label: 'Osztály',    href: `${root}/osztaly/`,     csoport: 'osztaly' },
     { id: 'naptar',     label: 'Naptár',     href: `${root}/naptar/`,      csoport: 'osztaly', priv: true },
     { id: 'orarend',    label: 'Órarend',    href: `${root}/orarend/`,     csoport: 'osztaly', priv: true }
