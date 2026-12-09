@@ -1,0 +1,370 @@
+/* =========================================================================
+   Osztályoldal – kezdolap.css (Kezdőlap 2.0, tanulási irányítópult)
+   A hub.css alapjaira épül, csak a kezdőlap saját elemei vannak itt.
+   1. Felső sor: köszöntés és állapot, kiemelt versenyfelkészítő
+   2. Modulkártyák
+   3. Gyors gyakorlás, osztály
+   4. Belépő animáció
+   5. Reszponzív
+   ========================================================================= */
+
+.db { padding-top: 30px; }
+.db .section { margin-top: 34px; }
+.db .section-head { margin-bottom: 14px; }
+
+.db-kicker {
+  color: var(--tone, var(--fg-faint));
+  font: 500 12.5px/1.35 var(--font-ui);
+  letter-spacing: 0.01em;
+}
+:root[data-theme="light"] .db-kicker { color: color-mix(in oklch, var(--tone, var(--fg-faint)) 78%, var(--fg)); }
+
+.db-more { text-decoration: none; }
+.db-more:hover { color: var(--fg); }
+
+/* ---------- 1. Felső sor ---------- */
+.db-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.db-hero,
+.db-verseny {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+
+.db-hero {
+  gap: 10px;
+  padding: 26px 28px 24px;
+  background:
+    radial-gradient(110% 130% at 100% 0%, color-mix(in oklch, var(--accent) 15%, transparent), transparent 58%),
+    var(--card);
+}
+.db-title {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.db-sub { max-width: 62ch; color: var(--fg-muted); font-size: 15.5px; }
+
+/* Állapot-címkék: most melyik óra van, legközelebbi visszaszámláló */
+.db-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.db-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 13px 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--fg) 4%, transparent);
+  color: var(--fg-muted);
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+a.db-chip:hover { border-color: var(--border-strong); background: color-mix(in oklch, var(--fg) 7%, transparent); }
+.db-chip b { color: var(--fg); font-weight: 600; }
+.db-chip .hub-icon { width: 16px; height: 16px; color: var(--tone, var(--accent)); }
+.db-chip[data-soon] { border-color: color-mix(in oklch, var(--t-bad) 50%, var(--border)); }
+.db-chip[data-soon] .hub-icon { color: var(--t-bad); }
+.db-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Valódi eredmények – csak ami ezen az eszközön tényleg megvan */
+.db-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 8px 0 0;
+}
+.db-stat {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--bg) 45%, transparent);
+}
+.db-stat dt { color: var(--fg-faint); font-size: 12.5px; }
+.db-stat dd { margin: 2px 0 0; }
+.db-stat-num { display: block; color: var(--fg); font: 600 22px/1.25 var(--font-mono); letter-spacing: -0.02em; }
+.db-stat small { display: block; overflow: hidden; color: var(--fg-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+.db-hero-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 10px; }
+.db-hero-foot .hub-icon { width: 18px; height: 18px; transition: transform 200ms var(--ease-out); }
+.db-hero-foot .btn-primary:hover .hub-icon { transform: translateX(3px); }
+
+/* Kiemelt versenyfelkészítő */
+.db-verseny {
+  --tone: var(--cat-iot);
+  gap: 12px;
+  padding: 22px 24px;
+  border-color: color-mix(in oklch, var(--tone) 40%, var(--border));
+  background:
+    linear-gradient(155deg, color-mix(in oklch, var(--tone) 14%, transparent), transparent 62%),
+    var(--card);
+}
+.db-verseny-head { display: flex; align-items: center; gap: 14px; }
+.db-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--tone) 18%, transparent);
+  color: var(--tone);
+}
+.db-icon .hub-icon { width: 24px; height: 24px; }
+.db-card-title { font-size: 19px; font-weight: 600; line-height: 1.25; }
+.db-card-title a { color: var(--fg); text-decoration: none; }
+.db-card-title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.db-card-desc { color: var(--fg-muted); font-size: 14px; }
+.db-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.db-facts li {
+  padding: 2px 9px;
+  border: 1px solid color-mix(in oklch, var(--tone) 30%, var(--border));
+  border-radius: 999px;
+  color: var(--fg-muted);
+  font: 500 12px/1.6 var(--font-mono);
+}
+.db-note { color: var(--fg-faint); font-size: 13px; }
+.db-note b { color: var(--fg); font-weight: 600; }
+
+.db-futo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid color-mix(in oklch, var(--tone) 35%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in oklch, var(--tone) 9%, transparent);
+  font-size: 13.5px;
+}
+.db-futo p { min-width: 0; color: var(--fg-muted); }
+.db-futo b { display: block; color: var(--fg); font-weight: 600; }
+
+/* Feladatsoronkénti eredmény – csak a már gyakorolt részek */
+.db-bars { display: grid; gap: 9px; margin: 2px 0 0; padding: 0; list-style: none; }
+.db-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr) 3.2em;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg-muted);
+  font-size: 13.5px;
+}
+.db-bars .bar > span { background: var(--tone); }
+.db-bars b { color: var(--fg); font: 500 12.5px var(--font-mono); text-align: right; }
+
+.db-verseny-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+
+/* ---------- 2. Modulkártyák ---------- */
+.db-mods {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.db-mod {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--fg);
+  text-decoration: none;
+  transition: transform 240ms var(--ease-out), border-color 180ms ease, box-shadow 240ms ease;
+}
+.db-mod-art {
+  display: block;
+  height: 92px;
+  border-bottom: 1px solid color-mix(in oklch, var(--tone) 16%, var(--border));
+  background: linear-gradient(135deg, color-mix(in oklch, var(--tone) 22%, transparent), color-mix(in oklch, var(--tone) 5%, transparent));
+  color: var(--tone);
+}
+.db-mod-art svg { display: block; width: 100%; height: 100%; transition: transform 600ms var(--ease-out); }
+.db-mod-art .l { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
+.db-mod-art .f { fill: currentColor; opacity: 0.5; }
+.db-mod-art .o { fill: currentColor; opacity: 0.2; }
+
+.db-mod-body { display: flex; flex: 1; flex-direction: column; gap: 5px; padding: 0 20px 18px; }
+.db-mod-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 8px;
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--tone) 16%, var(--card));
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--tone) 25%, var(--border)), 0 8px 16px -10px rgb(0 0 0 / 0.5);
+  color: var(--tone);
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.db-mod-icon .hub-icon { width: 22px; height: 22px; }
+.db-mod-title { font-size: 17.5px; font-weight: 600; line-height: 1.3; }
+.db-mod-desc { color: var(--fg-muted); font-size: 14px; }
+.db-mod-meta { margin-top: auto; padding-top: 8px; color: var(--fg-faint); font: 500 12.5px var(--font-mono); }
+
+@media (hover: hover) {
+  .db-mod:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklch, var(--tone) 45%, var(--border));
+    box-shadow: 0 18px 34px -22px color-mix(in oklch, var(--tone) 70%, transparent);
+  }
+  .db-mod:hover .db-mod-art svg { transform: scale(1.05) translateX(-5px); }
+  .db-mod:hover .db-mod-icon { transform: translateY(-2px) rotate(-4deg); }
+}
+.db-mod:active { transform: scale(0.985); transition-duration: 90ms; }
+
+/* ---------- 3. Gyors gyakorlás, osztály ---------- */
+.db-quick {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.db-class { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.db-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--fg);
+  text-decoration: none;
+  transition: transform 200ms var(--ease-out), border-color 160ms ease;
+}
+@media (hover: hover) {
+  .db-row:hover { transform: translateY(-2px); border-color: color-mix(in oklch, var(--tone) 45%, var(--border)); }
+  .db-row:hover .db-row-icon { transform: scale(1.06); }
+}
+.db-row:active { transform: scale(0.98); transition-duration: 90ms; }
+.db-row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: color-mix(in oklch, var(--tone, var(--accent)) 16%, transparent);
+  color: var(--tone, var(--accent));
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.db-row-text { display: grid; min-width: 0; }
+.db-row-text b { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.db-row-text small { overflow: hidden; color: var(--fg-muted); font-size: 13px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Esedékes kártyák száma */
+.db-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--tone, var(--accent));
+  color: var(--on-accent);
+  font: 600 12px/1.5 var(--font-mono);
+  text-align: center;
+}
+
+.db-zip { margin-top: 30px; }
+
+/* ---------- 4. Belépő animáció (csak ha a mozgás nincs csökkentve) ---------- */
+@keyframes db-be {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .db-hero, .db-verseny, .db-mod, .db-quick {
+    animation: db-be 560ms var(--ease-out) both;
+    animation-delay: calc(var(--d, 0) * 50ms);
+  }
+  .db-bars .bar > span { transition: width 700ms var(--ease-out) 250ms; }
+}
+
+/* ---------- 5. Reszponzív ---------- */
+/* Kisebb laptop: a gyors gyakorlás csempéi álló elrendezésűek */
+@media (max-width: 1240px) {
+  .db-quick:not(.db-class) .db-row { flex-direction: column; align-items: flex-start; gap: 10px; }
+}
+
+@media (max-width: 1100px) {
+  .db-mods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 960px) {
+  .db-top { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  .db { padding-top: 18px; }
+  .db .section { margin-top: 28px; }
+  .db-hero { padding: 20px 18px 18px; border-radius: 18px; }
+  .db-title { font-size: 26px; }
+  .db-sub { font-size: 15px; }
+  .db-stats { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+  .db-stat { padding: 10px 11px; }
+  .db-stat dt { font-size: 12px; line-height: 1.3; }
+  .db-stat-num { font-size: 19px; }
+  .db-verseny { padding: 18px; border-radius: 18px; }
+  .db-mods { gap: 12px; }
+  .db-mod { border-radius: 16px; }
+  .db-mod-art { height: 72px; }
+  .db-mod-body { padding: 0 14px 14px; gap: 3px; }
+  .db-mod-icon { width: 40px; height: 40px; margin: -20px 0 6px; border-radius: 12px; }
+  .db-mod-icon .hub-icon { width: 20px; height: 20px; }
+  .db-mod-title { font-size: 16px; }
+  .db-mod-desc { display: none; }
+  .db-mod-meta { font-size: 11.5px; }
+  /* Öt csempe két sorban: fent három, lent két szélesebb */
+  .db-quick { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .db-quick > li { grid-column: span 2; }
+  .db-quick > li:nth-child(n+4) { grid-column: span 3; }
+  .db-class { grid-template-columns: minmax(0, 1fr); }
+  .db-class > li, .db-class > li:nth-child(n+4) { grid-column: auto; }
+  .db-row { padding: 11px 12px; }
+  .db-quick:not(.db-class) .db-row { gap: 8px; }
+  .db-quick:not(.db-class) .db-row-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .db-quick:not(.db-class) .db-row-text b { font-size: 14px; }
+  .db-zip { margin-top: 24px; }
+}
+
+@media (max-width: 520px) {
+  .db-quick:not(.db-class) .db-row-text small { display: none; }
+}
+
+@media (max-width: 400px) {
+  .db-title { font-size: 24px; }
+  .db-mod .db-kicker { font-size: 11.5px; }
+  .db-bars li { grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) 3em; }
+}
+
+/* Telefon fekvő helyzetben: alacsony, de széles – két oszlop marad */
+@media (max-height: 500px) and (orientation: landscape) {
+  .db-title { font-size: 24px; }
+  .db-mod-art { height: 60px; }
+}
