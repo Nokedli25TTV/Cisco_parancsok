@@ -353,6 +353,12 @@ function hlSql(line) {
 
 const HIGHLIGHTERS = { ios: hlIos, pc: hlPc, gui: hlGui, python: hlPy, bash: hlBash, conf: hlConf, sql: hlSql };
 
+/** Ezek a blokktípusok nem soronként jelennek meg (nincs .ln elem) */
+const NON_LINE_LANGS = new Set(['table', 'steps', 'text', 'python']);
+
+/** Elírt vagy új blokktípusnál ne álljon le a lap: kiemelés nélkül, escape-elve jelenik meg */
+const highlight = (lang, text) => (HIGHLIGHTERS[lang] || esc)(text);
+
 /* =========================================================================
  * 3. ADATOK ELŐKÉSZÍTÉSE
  * ========================================================================= */
@@ -412,6 +418,9 @@ function prepareData() {
     }
     item.blocks = item.blocks || [];
     item.blocks.forEach((b) => {
+      if (!HIGHLIGHTERS[b.lang] && !NON_LINE_LANGS.has(b.lang)) {
+        console.warn(`Ismeretlen blokktípus: "${b.lang}" (${item.id}) – kiemelés nélkül jelenik meg`);
+      }
       if (b.lang === 'table') {                       // táblázat: nincs kód, csak fejléc és sorok
         b.lines = [];
         b.copyText = '';
@@ -459,7 +468,7 @@ function renderFilters() {
 function renderLine(l, lang) {
   const indent = l.cmd.match(/^\s*/)[0].length;
   const body = l.cmd.slice(indent);
-  const code = body ? HIGHLIGHTERS[lang](body) : '&#8203;';
+  const code = body ? highlight(lang, body) : '&#8203;';
   const note = l.note ? `<span class="ln-note">${esc(l.note)}</span>` : '';
   // Megjegyzéssor és üres sor nem másolható külön
   const copy = body && LINE_COPY_LANGS.has(lang) && !/^[#!]/.test(body) ? ` data-c="${esc(body)}"` : '';
@@ -558,7 +567,7 @@ function buildCard(item) {
 
   // Soronkénti keresési referenciák (a találati sorok kiemeléséhez)
   const lineEls = card.querySelectorAll('.ln');
-  const flatLines = item.blocks.filter((b) => CODE_LANGS.has(b.lang)).flatMap((b) => b.lines);
+  const flatLines = item.blocks.filter((b) => !NON_LINE_LANGS.has(b.lang)).flatMap((b) => b.lines);
   const lineRefs = Array.from(lineEls, (el, i) => ({
     el,
     text: norm(`${flatLines[i].cmd} ${flatLines[i].note}`)

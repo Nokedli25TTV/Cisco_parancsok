@@ -115,6 +115,32 @@ create trigger uj_felhasznalo
   after insert on auth.users
   for each row execute function public.uj_felhasznalo();
 
+-- ---------- 3/B. Szerző rögzítése ----------
+-- A „letrehozta” mezőt mindig az adatbázis tölti ki a belépett felhasználóval,
+-- és utólag más felhasználóra nem írható át – a böngészőből küldött érték nem számít.
+-- Üresre (null) állni viszont tudnia kell: tag törlésekor a külső kulcs ezt teszi.
+create or replace function public.szerzo_rogzitese()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    new.letrehozta := (select auth.uid());
+  elsif new.letrehozta is not null then
+    new.letrehozta := old.letrehozta;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists szerzo_rogzitese on public.esemenyek;
+create trigger szerzo_rogzitese
+  before insert or update on public.esemenyek
+  for each row execute function public.szerzo_rogzitese();
+
+drop trigger if exists szerzo_rogzitese on public.hirdetesek;
+create trigger szerzo_rogzitese
+  before insert or update on public.hirdetesek
+  for each row execute function public.szerzo_rogzitese();
+
 -- ---------- 4. Admin műveletek ----------
 create or replace function public.szerep_beallitas(kinek uuid, uj text)
 returns void language plpgsql security definer set search_path = '' as $$

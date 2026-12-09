@@ -535,12 +535,16 @@ const PARANCSFELADATOK = [
     lepesek: [{ p: 'R1#', c: 'show ip ospf interface brief' }] }
 ];
 
-/** A terminálfeladatok témái (a kvíz témái mellé) */
+/** A terminálfeladatok témái (a kvíz témái mellé).
+ *  kviz: melyik kvíztéma kijelölésekor kerülhetnek a feladatai a próbavizsgába */
 const PARANCSTEMAK = [
-  { id: 'ios',       nev: 'IOS alapok, switching, szolgáltatások' },
-  { id: 'ospf-egy',  nev: 'Egyterületű OSPF' },
-  { id: 'ospf-tobb', nev: 'Többterületű OSPF' }
+  { id: 'ios',       nev: 'IOS alapok, switching, szolgáltatások', kviz: ['halo-alap'] },
+  { id: 'ospf-egy',  nev: 'Egyterületű OSPF',                       kviz: ['ospf-egy'] },
+  { id: 'ospf-tobb', nev: 'Többterületű OSPF',                      kviz: ['ospf-tobb'] }
 ];
+
+/** Ezek közül legalább egy kvíztéma kell ahhoz, hogy a próbavizsgába alhálózat-számítás kerüljön */
+const ALHALO_KVIZTEMAK = ['halo-alap', 'ospf-egy', 'ospf-tobb'];
 
 /* =========================================================================
  * KARTYAK – tanulókártyák

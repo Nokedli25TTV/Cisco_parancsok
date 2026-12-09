@@ -346,7 +346,9 @@ async function importSeed(e) {
  * ========================================================================= */
 async function start() {
   if (!Fiok.kesz) {
-    main.innerHTML = '<div class="panel gate"><h1 class="section-title">A belépés még nincs bekapcsolva</h1><p class="muted">Az adatbázis-kapcsolat beállítása folyamatban van.</p></div>';
+    main.innerHTML = Hub.config.key
+      ? '<div class="panel gate"><h1 class="section-title">Nem sikerült kapcsolódni</h1><p class="muted">Az adatbázis-kapcsolat nem töltődött be. Frissítsd az oldalt; ha így sem megy, szólj az adminnak.</p><button class="btn" type="button" onclick="location.reload()">Újra</button></div>'
+      : '<div class="panel gate"><h1 class="section-title">A belépés még nincs bekapcsolva</h1><p class="muted">Az adatbázis-kapcsolat beállítása folyamatban van.</p></div>';
     return;
   }
   main.innerHTML = '<p class="muted">Betöltés…</p>';

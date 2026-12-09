@@ -77,7 +77,10 @@ const Fiok = (() => {
    *  és false-t ad vissza. */
   async function kapu(host) {
     if (!db) {
-      host.innerHTML = uzenet('Ez a rész még nincs bekapcsolva', 'Az adatbázis-kapcsolat beállítása folyamatban van.');
+      host.innerHTML = config.key
+        ? uzenet('Nem sikerült kapcsolódni', 'Az adatbázis-kapcsolat nem töltődött be. Frissítsd az oldalt; ha így sem megy, szólj az adminnak.',
+          '<button class="btn" type="button" onclick="location.reload()">Újra</button>')
+        : uzenet('Ez a rész még nincs bekapcsolva', 'Az adatbázis-kapcsolat beállítása folyamatban van.');
       return false;
     }
     host.innerHTML = '<p class="muted">Betöltés…</p>';

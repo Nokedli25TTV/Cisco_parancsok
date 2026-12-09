@@ -328,6 +328,8 @@ kbd {
   background: color-mix(in oklch, var(--accent) 15%, transparent);
   color: var(--fg);
 }
+.chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.chip:disabled:hover { color: var(--fg-muted); border-color: var(--border); }
 .chip-count { color: var(--fg-faint); font: 500 12px var(--font-mono); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
