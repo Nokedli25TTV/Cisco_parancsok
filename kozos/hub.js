@@ -24,16 +24,26 @@ const Hub = (() => {
   };
 
   /** Új modul felvétele: ide egy sor, és a fejlécben minden lapon megjelenik.
+   *  csoport: 'tanulas' | 'osztaly' – a két csoport között elválasztó van.
    *  priv: csak bekapcsolt adatbázissal látszik. */
   const MENU = [
-    { id: 'kezdolap',   label: 'Kezdőlap',   href: `${root}/` },
-    { id: 'parancstar', label: 'Cisco',      href: `${root}/parancstar/` },
-    { id: 'linux',      label: 'Linux',      href: `${root}/linux/` },
-    { id: 'jegyzetek',  label: 'Jegyzetek',  href: `${root}/jegyzetek/` },
-    { id: 'gyakorlo',   label: 'Gyakorló',   href: `${root}/gyakorlo/` },
-    { id: 'naptar',     label: 'Naptár',     href: `${root}/naptar/`,  priv: true },
-    { id: 'orarend',    label: 'Órarend',    href: `${root}/orarend/`, priv: true }
+    { id: 'kezdolap',   label: 'Kezdőlap',   href: `${root}/`,             csoport: 'tanulas' },
+    { id: 'parancstar', label: 'Cisco',      href: `${root}/parancstar/`,  csoport: 'tanulas' },
+    { id: 'linux',      label: 'Linux',      href: `${root}/linux/`,       csoport: 'tanulas' },
+    { id: 'jegyzetek',  label: 'Jegyzetek',  href: `${root}/jegyzetek/`,   csoport: 'tanulas' },
+    { id: 'gyakorlo',   label: 'Gyakorló',   href: `${root}/gyakorlo/`,    csoport: 'tanulas' },
+    { id: 'osztaly',    label: 'Osztály',    href: `${root}/osztaly/`,     csoport: 'osztaly' },
+    { id: 'naptar',     label: 'Naptár',     href: `${root}/naptar/`,      csoport: 'osztaly', priv: true },
+    { id: 'orarend',    label: 'Órarend',    href: `${root}/orarend/`,     csoport: 'osztaly', priv: true }
   ];
+
+  /** Menüpontok, csoportváltásnál elválasztóval */
+  function menuHtml() {
+    return MENU.filter((m) => !m.priv || config.key).map((m, i, list) => {
+      const sep = i > 0 && list[i - 1].csoport !== m.csoport ? '<span class="hub-nav-sep" aria-hidden="true"></span>' : '';
+      return `${sep}<a href="${m.href}"${m.id === page ? ' aria-current="page"' : ''}>${m.label}</a>`;
+    }).join('');
+  }
 
   const FIOK_KEY = 'hub-fiok';               // { nev, szerep } – csak a fejléc kiírásához
 
@@ -93,9 +103,7 @@ const Hub = (() => {
           </span>
           <span>Osztály<strong>oldal</strong></span>
         </a>
-        <nav class="hub-nav" aria-label="Fő menü">
-          ${MENU.filter((m) => !m.priv || config.key).map((m) =>`<a href="${m.href}"${m.id === page ? ' aria-current="page"' : ''}>${m.label}</a>`).join('')}
-        </nav>
+        <nav class="hub-nav" aria-label="Fő menü">${menuHtml()}</nav>
         <div class="hub-actions">
           ${config.key ? `<a id="fiokLink" class="btn btn-small" href="${root}/belepes/"></a>` : ''}
           <button id="themeToggle" class="icon-btn" type="button">
