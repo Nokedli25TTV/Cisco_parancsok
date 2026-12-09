@@ -10,9 +10,34 @@ ajánlását követi, a verziózás [SemVer](https://semver.org/lang/hu/) szerin
 
 A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak.
 
-## [Kiadatlan] – 1.0. lépés: gyorsjavítások
+## [Kiadatlan]
 
-A `main` ágra kerüléskor ebből lesz a **0.10.0**.
+### Új
+- **Versenyfelkészítő** (`verseny/`, menüben: Verseny) az OSZTV „Infokommunikációs
+  hálózatépítő és üzemeltető” írásbeli fordulójára, a valódi formátumban: négy feladatsor
+  (Információtechnológiai alapok, Hálózati ismeretek I., Távközlés-elektronikai alapok,
+  Távközlési hálózatok és rendszerek), mindegyikben 15 kétpontos és 5 négypontos kérdés, több
+  helyes válasszal is.
+  - **Próbaverseny:** mind a négy feladatsor 120 percre, fülekkel váltva, vagy egy feladatsor 30
+    percre; időkorlát nélkül is. A végén pontszám feladatsoronként (200-ból), és a kérdések
+    átnézése: mit jelöltél, mi lett volna a helyes, magyarázat. Bezárás után folytatható.
+  - **Pontozás:** a hivatalos szabály („a helyes válasz kihagyása vagy rossz válasz megjelölése
+    pontlevonással jár, a minimum 0”) a mi értelmezésünkben: a kérdés pontja egyenlően oszlik el a
+    helyes válaszok között, minden megjelölt rossz válasz levon egy részt.
+  - **Témagyakorlás:** témakörönként, kérdésenként azonnali megoldással és magyarázattal.
+  - **Számolás:** 28 feladattípus mindig új számokkal (feszültségosztó, vegyes kapcsolás,
+    szinuszos jel leolvasása, RLC, dB, műveleti erősítő, reflexió, optikai teljesítménymérleg, AM,
+    PCM, alhálózat …), a kapcsolási rajzokat és a jelalakokat a lap rajzolja; ellenőrzés után
+    lépésenkénti levezetés.
+  - 191 saját kérdés (nem a hivatalos feladatlapokból), statisztika a gyenge témákról.
+- **Automatikus tesztek** (`tesztek/`, `node --test tesztek/*.test.js`): a versenykérdések
+  szerkezete és pontozhatósága, a számolós generátorok kimenete.
+
+### Javítva
+- **Gyakorló:** a válasz utáni visszajelzés címe („Helyes!”, „Nem jó …”) most már valóban zöld,
+  illetve piros; egy általánosabb stílusszabály eddig szürkére írta felül.
+
+## [0.10.0] – 2026-12-09 – 1.0. lépés: gyorsjavítások
 
 ### Új
 - **Osztály oldal** (`osztaly/`): ide kerültek az osztályhoz kötött napi információk, amelyek
@@ -68,5 +93,6 @@ Az első, egy osztálynak készült változat. A git-előzmény alapján utólag
 - 2026-10-13 – **Linux parancstár:** 60 kártya, jogosultság-jelzés, saját adatok,
   chmod-kalkulátor, offline működés.
 
-[Kiadatlan]: https://github.com/Nokedli25TTV/Cisco_parancsok/compare/v0.9.0...HEAD
+[Kiadatlan]: https://github.com/Nokedli25TTV/Cisco_parancsok/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Nokedli25TTV/Cisco_parancsok/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Nokedli25TTV/Cisco_parancsok/releases/tag/v0.9.0
