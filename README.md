@@ -13,7 +13,7 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 | Cisco parancstár | `parancstar/` | 75 kártya, keresés, magyarázatok, másolás, alhálózat-kalkulátor |
 | Linux parancstár | `linux/` | 60 kártya, jogosultság-jelzés, saját adatok behelyettesítése, chmod-kalkulátor |
 | Jegyzetek | `jegyzetek/` | tantárgyankénti vázlatok, a végükön kvíz az adott témából |
-| Gyakorló | `gyakorlo/` | kvíz, IOS-terminál, alhálózat-számítás, tanulókártyák (Leitner), próbavizsga |
+| Gyakorló | `gyakorlo/` | kvíz és próbavizsga (szabadon választható témák és kérdésszám), IOS-terminál, alhálózat-számítás, tanulókártyák (Leitner) |
 | Versenyfelkészítő | `verseny/` | OSZTV írásbeli, két szakmához. **Rendszerüzemeltető** (alapértelmezett): 60 kérdés, 60 perc, 120 pont, négy részben (alapismeretek, hálózatok, Windows Server és Linux, felhő). **Infokommunikációs:** 4 × 20 kérdés, 4 × 30 perc. Mindkettőhöz témagyakorlás és végtelen számolós feladat |
 | Osztály | `osztaly/` | most hányadik óra, csengetési rend, visszaszámlálók, belépve hirdetések és mai órák |
 | Naptár, Órarend | `naptar/`, `orarend/` | belépés és jóváhagyás után, élő frissítéssel |
@@ -42,6 +42,21 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 * Képernyőképek: [`docs/kepek/kezdolap-2/`](docs/kepek/kezdolap-2/).
 
 ![Kezdőlap asztali gépen](docs/kepek/kezdolap-2/asztali-sotet.jpg)
+
+## Kvíz és próbavizsga
+
+* **Beállítás:** a témák tantárgyanként csoportosítva, csoportonként egy kattintással ki-be
+  kapcsolhatók; mellettük a kérdések száma és az eddigi eredményed. A kérdésszám csúszkával,
+  ± gombbal vagy gyors értékkel állítható, de legfeljebb annyi, ahány kérdés a kijelölt
+  témákban van. A legutóbbi beállítás megmarad.
+* **Kvíz:** válasz után rögtön látszik a megoldás és a magyarázat. Billentyűvel is megy
+  (1–4, Enter), és van „Nem tudom” gomb.
+* **Próbavizsga:** időre megy, közben nincs visszajelzés, a kérdések között szabadon lehet
+  ugrálni. A végén százalék, jegy rendes és szigorú határokkal, témánkénti bontás és a hibák
+  listája, amelyet egy gombbal újra lehet gyakorolni.
+* Képernyőképek: [`docs/kepek/kviz/`](docs/kepek/kviz/).
+
+![Kvíz beállítása asztali gépen](docs/kepek/kviz/asztali-beallitas-sotet.jpg)
 
 ## Tartalom szerkesztése
 
