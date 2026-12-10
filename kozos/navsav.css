@@ -1,0 +1,297 @@
+/* =========================================================================
+   Közös – navsav.css
+   Telefonos, lebegő alsó navigációs sáv és a belőle felnyíló panelek,
+   valamint a lapok közötti finom átmenet. Minden lap betölti (a parancstárak
+   is, amelyeknek saját fejlécük van); a jelölést a hub.js készíti.
+
+   1. Ikon, alapállapot
+   2. Telefon (≤ 760 px): alsó sáv, kiemelés, panelek
+   3. Lapváltás (View Transitions), csökkentett mozgás, nyomtatás
+   ========================================================================= */
+
+/* ---------- 1. Ikon, alapállapot ---------- */
+.bn-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Széles kijelzőn a menü a fejlécben van */
+.botnav-host { display: none; }
+.botnav-host [hidden] { display: none !important; }
+
+/* ---------- 2. Telefon (álló: ≤ 760 px széles; fekvő: alacsony, érintős) ---------- */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  :root {
+    --bn-h: 64px;
+    --bn-gap: 12px;
+    --bn-safe: env(safe-area-inset-bottom, 0px);
+    --bn-space: calc(var(--bn-h) + var(--bn-gap) * 2 + var(--bn-safe));
+  }
+
+  .botnav-host { display: contents; }
+
+  /* A tartalom alja ne csússzon a sáv alá */
+  html.has-botnav body { padding-bottom: var(--bn-space); }
+
+  /* A fejlécben csak a márka és a fiók/téma marad, a menü lent van */
+  .hub-nav { display: none !important; }
+  .hub-actions { margin-left: auto; }
+  .hubbar-inner { padding-bottom: 10px; }
+  .hub-fiok[data-bent] { padding: 3px; }
+  .hub-fiok[data-bent] .hub-fiok-nev { display: none; }
+
+  /* A parancstár „Másolva” üzenete a sáv fölött jelenjen meg */
+  html.has-botnav .toast { bottom: calc(var(--bn-space) + 4px); }
+
+  /* --- Az alsó sáv --- */
+  .botnav {
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: calc(var(--bn-gap) + var(--bn-safe));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: min(calc(100% - 2 * var(--bn-gap)), 480px);
+    height: var(--bn-h);
+    padding: 6px;
+    border: 1px solid color-mix(in oklch, var(--fg) 11%, transparent);
+    border-radius: 24px;
+    background: color-mix(in oklch, var(--bg-bar) 80%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow:
+      0 14px 34px -12px rgb(0 0 0 / 0.6),
+      0 2px 8px rgb(0 0 0 / 0.22),
+      inset 0 1px 0 color-mix(in oklch, var(--fg) 6%, transparent);
+    transform: translateX(-50%);
+    transition: transform 280ms var(--ease-out), opacity 200ms ease;
+    view-transition-name: botnav;
+  }
+  :root[data-theme="light"] .botnav {
+    background: color-mix(in oklch, var(--card) 82%, transparent);
+    box-shadow:
+      0 14px 32px -14px rgb(20 24 32 / 0.3),
+      0 2px 6px rgb(20 24 32 / 0.08),
+      inset 0 1px 0 rgb(255 255 255 / 0.6);
+  }
+
+  /* Gépelés közben lecsúszik (a hub.js állítja) */
+  html.botnav-rejtve .botnav {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, calc(100% + var(--bn-gap) + var(--bn-safe) + 8px));
+  }
+
+  /* Animált kiemelés: a --i-edik elem mögé csúszik */
+  .botnav-pill {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 6px;
+    width: calc((100% - 12px) / 5);
+    border-radius: 18px;
+    background: color-mix(in oklch, var(--accent) 22%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent) 28%, transparent);
+    transform: translateX(calc(var(--i, 0) * 100%));
+    transition: transform 420ms cubic-bezier(0.34, 1.3, 0.5, 1), opacity 200ms ease;
+    view-transition-name: botnav-pill;
+  }
+  .botnav[data-nincs] .botnav-pill { opacity: 0; }
+
+  .botnav-item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    margin: 0;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 18px;
+    background: none;
+    color: var(--fg-muted);
+    font: 500 11.5px/1.15 var(--font-ui);
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 220ms ease;
+  }
+  .botnav-item .bn-icon {
+    width: 22px;
+    height: 22px;
+    transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), color 220ms ease;
+  }
+  .botnav-item:active .bn-icon { transform: scale(0.84); }
+  .botnav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .botnav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .botnav-item[data-aktiv],
+  .botnav-item[data-nyitva] { color: var(--fg); font-weight: 600; }
+  .botnav-item[data-aktiv] .bn-icon,
+  .botnav-item[data-nyitva] .bn-icon { color: var(--accent); transform: translateY(-1px); }
+  /* Nyitott panelnél a panel gombja a kiemelt, nem az oldalé */
+  .botnav:has([data-nyitva]) .botnav-item[data-aktiv]:not([data-nyitva]) { color: var(--fg-muted); font-weight: 500; }
+  .botnav:has([data-nyitva]) .botnav-item[data-aktiv]:not([data-nyitva]) .bn-icon { color: inherit; transform: none; }
+
+  /* --- Felnyíló panel --- */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgb(0 0 0 / 0.42);
+    opacity: 0;
+    transition: opacity 260ms ease;
+  }
+  :root[data-theme="light"] .sheet-backdrop { background: rgb(20 24 32 / 0.28); }
+  .sheet-backdrop[data-open] { opacity: 1; }
+
+  .sheet {
+    position: fixed;
+    z-index: 58;
+    left: 50%;
+    bottom: calc(var(--bn-space) - var(--bn-gap) + 8px);
+    width: min(calc(100% - 2 * var(--bn-gap)), 480px);
+    max-height: calc(100dvh - var(--bn-space) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px 8px 8px;
+    border: 1px solid color-mix(in oklch, var(--fg) 11%, transparent);
+    border-radius: 24px;
+    background: color-mix(in oklch, var(--bg-bar) 94%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    box-shadow: 0 18px 50px -14px rgb(0 0 0 / 0.6);
+    color: var(--fg);
+    font-family: var(--font-ui);
+    opacity: 0;
+    transform: translate(-50%, 18px) scale(0.97);
+    transform-origin: 50% 100%;
+    transition: transform 360ms cubic-bezier(0.32, 1.25, 0.5, 1), opacity 220ms ease;
+  }
+  :root[data-theme="light"] .sheet {
+    background: color-mix(in oklch, var(--card) 96%, transparent);
+    box-shadow: 0 18px 44px -16px rgb(20 24 32 / 0.35);
+  }
+  .sheet[data-open] { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px 6px 12px;
+  }
+  .sheet-title { margin: 0; font-size: 16px; font-weight: 600; }
+  .sheet-close {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in oklch, var(--fg) 7%, transparent);
+    color: var(--fg-muted);
+    cursor: pointer;
+  }
+  .sheet-close .bn-icon { width: 18px; height: 18px; }
+
+  .sheet-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .sheet[data-open] .sheet-list li { animation: sheet-sor 360ms var(--ease-out) both; }
+  .sheet[data-open] .sheet-list li:nth-child(2) { animation-delay: 30ms; }
+  .sheet[data-open] .sheet-list li:nth-child(3) { animation-delay: 60ms; }
+  .sheet[data-open] .sheet-list li:nth-child(4) { animation-delay: 90ms; }
+  .sheet[data-open] .sheet-list li:nth-child(n+5) { animation-delay: 120ms; }
+
+  .sheet-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 10px;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 150ms ease, transform 120ms var(--ease-out);
+  }
+  .sheet-item:hover,
+  .sheet-item:focus-visible { background: color-mix(in oklch, var(--fg) 6%, transparent); }
+  .sheet-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .sheet-item:active { transform: scale(0.985); }
+  .sheet-item[aria-current] { background: color-mix(in oklch, var(--accent) 14%, transparent); }
+
+  .sheet-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: color-mix(in oklch, var(--tone, var(--accent)) 18%, transparent);
+    color: var(--tone, var(--accent));
+  }
+  .sheet-icon .bn-icon { width: 21px; height: 21px; }
+  .sheet-text { display: grid; flex: 1; min-width: 0; }
+  .sheet-text b { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .sheet-text small {
+    overflow: hidden;
+    color: var(--fg-muted);
+    font-size: 13px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sheet-chevron { width: 18px; height: 18px; color: var(--fg-faint); }
+}
+
+/* Fekvő telefon: alacsonyabb sáv, az ikon és a felirat egy sorban */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse),
+       (max-width: 760px) and (max-height: 500px) {
+  :root { --bn-h: 50px; --bn-gap: 8px; }
+  .botnav { width: min(calc(100% - 2 * var(--bn-gap) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), 640px); border-radius: 20px; }
+  .botnav-pill { border-radius: 14px; }
+  .botnav-item { flex-direction: row; gap: 7px; font-size: 13px; }
+  .botnav-item .bn-icon { width: 20px; height: 20px; }
+  .hubbar { position: static; }
+}
+
+@keyframes sheet-sor {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- 3. Lapváltás, csökkentett mozgás, nyomtatás ---------- */
+/* Támogató böngészőben (Chrome, Edge, Safari 18+) a lapok finoman úsznak át,
+   az alsó sáv a helyén marad, a kiemelése az új elemre csúszik. Fájlból
+   megnyitva (file://) és régebbi böngészőben egyszerű lapváltás. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation-duration: 180ms; }
+  ::view-transition-group(botnav-pill) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.34, 1.3, 0.5, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botnav, .botnav-pill, .botnav-item, .botnav-item .bn-icon,
+  .sheet, .sheet-backdrop, .sheet-item { transition-duration: 0.01ms !important; }
+  .sheet[data-open] .sheet-list li { animation: none !important; }
+}
+
+@media print {
+  .botnav-host { display: none !important; }
+}
