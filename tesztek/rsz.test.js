@@ -12,7 +12,7 @@ const {
   RSZ_ATVETEL, RSZ_KIHAGY, RSZ_EGYENKENT, RSZ_GEN_ATVETEL,
   VERSENY_TEMAK, VERSENY_KERDESEK, Szamolo
 } = betolt(
-  ['verseny/feladatok.js', 'verseny/generatorok.js', 'verseny/feladatok-rsz.js'],
+  ['verseny/feladatok.js', 'verseny/generatorok.js', 'kozos/tananyag-kerdesek.js', 'verseny/feladatok-rsz.js'],
   ['RSZ_RESZEK', 'RSZ_TEMAK', 'RSZ_SAJAT', 'RSZ_KERDESEK', 'RSZ_GENERATOROK',
     'RSZ_ATVETEL', 'RSZ_KIHAGY', 'RSZ_EGYENKENT', 'RSZ_GEN_ATVETEL',
     'VERSENY_TEMAK', 'VERSENY_KERDESEK', 'Szamolo']

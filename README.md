@@ -54,6 +54,7 @@ Minden adatfájl elején ott a formátum leírása.
 | Linux-parancskártya | `linux/data.js` |
 | Jegyzet | `jegyzetek/data.js` |
 | Kvízkérdés, terminálfeladat, tanulókártya | `gyakorlo/kerdesek.js` |
+| Kvízkérdés az órai anyagokból, amely a Versenyben is megjelenik | `kozos/tananyag-kerdesek.js` |
 | Versenykérdés, infokommunikációs (több helyes válasszal is) | `verseny/feladatok.js` |
 | Versenykérdés, rendszerüzemeltető (és a közös kérdések átvétele) | `verseny/feladatok-rsz.js` |
 | Számolós versenyfeladat (új számokkal minden alkalommal) | `verseny/generatorok.js` |
@@ -95,7 +96,8 @@ bele: ezek a belépés mögött, az adatbázisban vannak.
 * Minden érdemi változás bekerül a [`CHANGELOG.md`](CHANGELOG.md)-be; a verziók címkék (`v0.9.0` …).
 * **Tesztek:** `node --test tesztek/*.test.js` (Node 18 vagy újabb, telepítés nélkül). Ellenőrzik a
   versenykérdések szerkezetét és pontozhatóságát (mindkét szakmáét, azt is, hogy a rendszerüzemeltetői
-  próba minden részéhez elég kérdés van), és minden számolós generátort 400-szor lefuttatnak
-  (négy különböző, értelmes válasz, ép ábra). Kérdés vagy generátor szerkesztése után futtasd le.
+  próba minden részéhez elég kérdés van), a közös kérdésbankot és a bekötéseit (Gyakorló, Verseny,
+  jegyzetek), és minden számolós generátort 400-szor lefuttatnak (négy különböző, értelmes válasz,
+  ép ábra). Kérdés, jegyzet vagy generátor szerkesztése után futtasd le.
 * Ütemterv: [technikai fejlesztési terv](docs/audit/05-fejlesztesi-terv.md). A következő lépés
   az automatikus tesztháló (1.1).

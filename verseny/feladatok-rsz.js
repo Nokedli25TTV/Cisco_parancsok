@@ -4,9 +4,9 @@
  * Verseny – feladatok-rsz.js
  *
  * Az „Informatikai rendszer- és alkalmazás-üzemeltető technikus”
- * (5 0612 12 02) szakma tartalma. A feladatok.js és a generatorok.js UTÁN
- * kell betölteni, mert onnan veszi át a közös kérdéseket és számolós
- * feladatokat.
+ * (5 0612 12 02) szakma tartalma. A feladatok.js, a generatorok.js és a
+ * ../kozos/tananyag-kerdesek.js UTÁN kell betölteni, mert onnan veszi át a
+ * közös kérdéseket és számolós feladatokat.
  *
  * Az előválogató (2026/27-es szabályzat): 60 perc, 120 pont, tesztfeladatok.
  * A részek aránya a 2025-ös és 2026-os feladatsorok pontjai alapján:
@@ -19,6 +19,8 @@
  * RSZ_RESZEK:  { id, rom, nev, db }  – db: ennyi kérdés kerül a teljes próbába
  * RSZ_TEMAK:   { id: '<rész>-…', resz, nev }
  * RSZ_ATVETEL: az infokommunikációs bankból átvett témák → rendszerüzemeltetői téma
+ * A tananyagokból írt közös kérdések (EIGRP, PPP, tűzfal, Linux 4–8. …) témáját
+ * a TANANYAG_TEMAK `rsz` mezője adja meg (kozos/tananyag-kerdesek.js).
  * RSZ_SAJAT:   új kérdések, ugyanabban az alakban, mint a feladatok.js-ben
  *   { id: '<rész>-NNN', t: 'téma id', q, a: ['JÓ', …], m, jo? }
  *   – az ELSŐ `jo` darab válasz a helyes (alapból 1), megjelenítéskor keveredik
@@ -44,11 +46,11 @@ const RSZ_TEMAK = [
   { id: 'halo-cim',     resz: 'halo',  nev: 'IPv4 és IPv6 címzés' },
   { id: 'halo-proto',   resz: 'halo',  nev: 'Protokollok, rétegek, topológia' },
   { id: 'halo-eszk',    resz: 'halo',  nev: 'Eszközök és IOS' },
-  { id: 'halo-rout',    resz: 'halo',  nev: 'Forgalomirányítás, OSPF' },
+  { id: 'halo-rout',    resz: 'halo',  nev: 'Forgalomirányítás, OSPF, EIGRP' },
   { id: 'halo-sw',      resz: 'halo',  nev: 'Kapcsolás, VLAN, STP, EtherChannel' },
   { id: 'halo-szolg',   resz: 'halo',  nev: 'DHCP, DNS, NAT' },
-  { id: 'halo-bizt',    resz: 'halo',  nev: 'ACL, port-security' },
-  { id: 'halo-red',     resz: 'halo',  nev: 'Redundancia, WAN, VPN' },
+  { id: 'halo-bizt',    resz: 'halo',  nev: 'ACL, tűzfal, port-security' },
+  { id: 'halo-red',     resz: 'halo',  nev: 'Redundancia, WAN, PPP, VPN' },
   { id: 'halo-men',     resz: 'halo',  nev: 'Hálózatfelügyelet (CDP, syslog, SNMP, NTP)' },
   { id: 'halo-wifi',    resz: 'halo',  nev: 'Vezeték nélküli hálózat' },
   { id: 'nos-win',      resz: 'nos',   nev: 'Windows Server és szerepkörök' },
@@ -531,9 +533,12 @@ const RSZ_SAJAT = [
     m: 'A közös fióknál nem követhető, ki mit csinált, és egy kilépő munkatárs után mindenkinek jelszót kell cserélnie. Az adatbázist privát hálózatból vagy szűrt címekről szabad csak elérni.' }
 ];
 
-/* Összeállítás: saját kérdések + átvett kérdések az új témákkal */
+/* Összeállítás: saját kérdések + a tananyagokból írt közös kérdések +
+ * az infokommunikációs bankból átvett kérdések, mind az új témákkal */
+const RSZ_TANANYAG_TEMA = new Map(TANANYAG_TEMAK.map((t) => [t.id, t.rsz]));
 const RSZ_KERDESEK = [
   ...RSZ_SAJAT,
+  ...TANANYAG_KERDESEK.map((k) => ({ ...k, t: RSZ_TANANYAG_TEMA.get(k.t) })),
   ...VERSENY_KERDESEK
     .filter((k) => (RSZ_ATVETEL[k.t] && !RSZ_KIHAGY.includes(k.id)) || RSZ_EGYENKENT[k.id])
     .map((k) => ({ ...k, t: RSZ_EGYENKENT[k.id] || RSZ_ATVETEL[k.t] }))

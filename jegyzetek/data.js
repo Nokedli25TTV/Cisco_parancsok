@@ -291,6 +291,582 @@ ip ospf dead-interval 20`],
     ]
   },
 
+  {
+    id: 'eigrp',
+    targy: 'halozat',
+    cim: 'EIGRP',
+    leiras: 'A Cisco „hibrid” forgalomirányító protokollja: DUAL, összetett metrika, tartalék utak, és a beállítás IPv4-re és IPv6-ra.',
+    tema: 'eigrp',
+    reszek: [
+      {
+        cim: 'Mi az EIGRP?',
+        blokkok: [
+          ['ul', [
+            '1992 óta létezik, sokáig csak Cisco eszközökön futott; **2013 óta az alapfunkciói nyílt szabványúak**.',
+            '**Továbbfejlesztett távolságvektor-alapú** protokoll: a szomszédaitól tanul, de a link-state protokollokhoz hasonlóan csak változáskor küld frissítést, és tartalék utakat is tárol.',
+            'Az útvonalakat a **DUAL** (Diffusing Update Algorithm) számolja: hurokmentes legjobb utat és azonnal használható tartalékot ad.',
+            'Adminisztratív távolság: **90** (belső), **170** (külső, más protokollból átvett útvonal).',
+            'Közvetlenül IP fölött megy (**protokollszám 88**), saját megbízható szállítással (**RTP**). Multicast címe **224.0.0.10**, IPv6-on **FF02::A**.',
+            'A frissítés **részleges** (csak a változás megy) és **korlátozott** (csak annak, akit érint).',
+            'Tud **egyenlő és eltérő költségű terheléselosztást** is.'
+          ]],
+          ['table', ['Tábla', 'Mit tartalmaz', 'Parancs'], [
+            ['Szomszédtábla', 'a közvetlen EIGRP-szomszédok', '`show ip eigrp neighbors`'],
+            ['Topológiatábla', 'minden szomszédtól tanult út, a legjobb és a tartalék is', '`show ip eigrp topology`'],
+            ['Irányítótábla', 'csak a legjobb utak (successor)', '`show ip route eigrp`']
+          ]]
+        ]
+      },
+      {
+        cim: 'Az öt csomagtípus',
+        blokkok: [
+          ['table', ['Csomag', 'Mire való', 'Nyugtázott?'], [
+            ['**Hello**', 'szomszédság felépítése és fenntartása; 5 másodpercenként, a tartási idő (Hold) 15 s', 'nem'],
+            ['**Update**', 'útvonal-információ küldése', 'igen'],
+            ['**Query**', 'útvonal keresése, ha a legjobb út kiesett és nincs tartalék', 'igen'],
+            ['**Reply**', 'válasz a Query-re – minden szomszédnak válaszolnia kell', 'igen'],
+            ['**Acknowledgement**', 'a nyugtázott csomagok nyugtája (adat nélküli Hello)', 'nem']
+          ]],
+          ['p', 'Lassú, NBMA-típusú linkeken (pl. régi Frame Relay) a Hello 60, a Hold 180 másodperc. Az OSPF Hello/Dead értéke ezzel szemben 10/40.']
+        ]
+      },
+      {
+        cim: 'A metrika',
+        blokkok: [
+          ['p', 'Az EIGRP **összetett metrikát** használ. Alapból csak két tényező számít (K1 és K3), a terhelés és a megbízhatóság ki van kapcsolva, mert gyakran változnak:'],
+          ['ul', [
+            '**Sávszélesség**: az útvonal **leglassabb** kimenő interfésze, kbit/s-ban.',
+            '**Késleltetés**: az útvonal kimenő interfészeinek **összeadott** késleltetése, mikroszekundumban.'
+          ]],
+          ['key', 'Metrika = 256 × ( 10 000 000 / legkisebb sávszélesség [kbit/s] + összes késleltetés [µs] / 10 )'],
+          ['p', 'Példa: az út egy gigabites (1 000 000 kbit/s, 10 µs) és egy soros (1544 kbit/s, 20 000 µs) linken megy át. Legkisebb sávszélesség: 1544 → 10 000 000 / 1544 = **6476** (egészre lefelé). Késleltetés: (10 + 20 000) / 10 = **2001**. Metrika: 256 × (6476 + 2001) = **2 170 112**.'],
+          ['p', 'A sávszélesség és a késleltetés az interfészen állítható (`bandwidth 1544`, `delay 2000`). Ez **csak a metrikát** változtatja meg, a vonal valódi sebességét nem. A szomszédos routereken a K-értékeknek egyezniük kell.']
+        ]
+      },
+      {
+        cim: 'DUAL: legjobb és tartalék út',
+        blokkok: [
+          ['table', ['Fogalom', 'Jelentése'], [
+            ['**FD** (Feasible Distance)', 'a mi teljes távolságunk a célig a legjobb úton'],
+            ['**RD** (Reported Distance)', 'amekkora távolságot a szomszéd jelent nekünk a célig (a saját FD-je)'],
+            ['**Successor**', 'a legjobb úton lévő szomszéd – ez kerül az irányítótáblába'],
+            ['**Feasible successor (FS)**', 'tartalék szomszéd, amely teljesíti az alkalmassági feltételt'],
+            ['**Alkalmassági feltétel (FC)**', 'a szomszéd RD-je kisebb, mint a mi FD-nk']
+          ]],
+          ['key', 'Ha a szomszéd közelebb van a célhoz (RD), mint mi a legjobb utunkon (FD), akkor az ő útja nem mehet át rajtunk, tehát nem okoz hurkot. Ezért lehet tartalék.'],
+          ['p', 'Ha a successor kiesik és van FS, az **azonnal** átveszi a helyét. Ha nincs FS, az útvonal **aktív (A)** állapotba kerül, és a router Query csomagokkal kérdezi a szomszédokat. Stabil hálózatban minden út **passzív (P)**.']
+        ]
+      },
+      {
+        cim: 'Beállítás IPv4-re',
+        blokkok: [
+          ['code', 'R1(config)#', `! az AS-szám (itt 100) a szomszédokon egyezzen meg
+router eigrp 100
+ eigrp router-id 1.1.1.1
+ network 192.168.1.0 0.0.0.255
+ network 10.0.0.0 0.0.0.3
+! a LAN felé ne menjen Hello, de a hálózata maradjon a hirdetésben
+ passive-interface g0/0
+! régebbi IOS-en kikapcsolja az osztályhatáron való összevonást
+ no auto-summary`],
+          ['ul', [
+            'A **router ID** sorrendje: `eigrp router-id` → legnagyobb loopback-cím → legnagyobb aktív interfészcím.',
+            'A `network` parancs azokon az interfészeken indítja el az EIGRP-t, amelyek címe a tartományba esik. A helyettesítő maszk elhagyható.'
+          ]],
+          ['code', 'R1#', `show ip eigrp neighbors
+show ip eigrp topology
+show ip route eigrp
+show ip protocols`]
+        ]
+      },
+      {
+        cim: 'Beállítás IPv6-ra',
+        blokkok: [
+          ['p', 'IPv6-on nincs `network` parancs: az EIGRP-t **interfészenként** kapcsoljuk be. A szomszédok a **link-local** címükkel beszélnek, ezért azokat érdemes kézzel, könnyen olvashatóra állítani.'],
+          ['code', 'R1(config)#', `ipv6 unicast-routing
+ipv6 router eigrp 100
+ eigrp router-id 1.1.1.1
+! régebbi IOS-en a folyamat alapból le van kapcsolva
+ no shutdown
+interface g0/0
+ ipv6 address fe80::1 link-local
+ ipv6 eigrp 100`],
+          ['p', 'Ellenőrzés: `show ipv6 eigrp neighbors`, `show ipv6 route eigrp`, `show ipv6 protocols`.']
+        ]
+      },
+      {
+        cim: 'Ha nem jön létre a szomszédság',
+        blokkok: [
+          ['ul', [
+            'Eltér az **AS-szám** a két routeren?',
+            'Eltérnek a **K-értékek** (`metric weights`)?',
+            'Egy **alhálózatban** vannak az interfészek, és mindkettő up/up?',
+            'Nincs **passzívra** állítva az interfész?',
+            'Nem szűri egy **ACL** a 224.0.0.10 felé menő forgalmat?',
+            'Ha van **hitelesítés**, egyezik a kulcs? (A hitelesítés nem titkosít, csak ellenőriz.)'
+          ]]
+        ]
+      }
+    ]
+  },
+  {
+    id: 'stp-etherchannel',
+    targy: 'halozat',
+    cim: 'STP és EtherChannel',
+    leiras: 'Hogyan szünteti meg a feszítőfa a hurkokat a redundáns kapcsolt hálózatban, és hogyan fog össze az EtherChannel több linket egybe.',
+    tema: 'stp-ec',
+    reszek: [
+      {
+        cim: 'Miért kell feszítőfa?',
+        blokkok: [
+          ['p', 'A kapcsolók közé tartalék linkeket teszünk, hogy egy kábel vagy kapcsoló kiesése ne bénítsa meg a hálózatot. Ettől viszont **hurok** keletkezik, és az Ethernet-keretben nincs TTL, ami egyszer megállítaná a körbejáró kereteket. Hurok esetén:'],
+          ['ul', [
+            '**Szórási vihar**: a broadcast keretek végtelenül körbejárnak és sokszorozódnak.',
+            '**Instabil MAC-címtábla**: ugyanaz a MAC-cím hol az egyik, hol a másik porton jelenik meg.',
+            '**Többszörös kézbesítés**: a célgép ugyanazt a keretet többször kapja meg.'
+          ]],
+          ['key', 'Az STP (802.1D) logikailag **blokkol** egyes portokat, így hurokmentes fa marad. Ha egy aktív link kiesik, a blokkolt port átveszi a forgalmat.']
+        ]
+      },
+      {
+        cim: 'A választás lépései',
+        blokkok: [
+          ['ol', [
+            '**Gyökérhíd** (root bridge): a legkisebb hídazonosítójú (BID) kapcsoló. BID = prioritás (alap **32768**, 4096-os lépésekben állítható) + MAC-cím. Egyenlő prioritásnál a **legkisebb MAC-cím** nyer.',
+            '**Gyökérport** (root port): minden nem gyökér kapcsolón az a port, amelyen a legolcsóbban érhető el a gyökérhíd. Döntetlennél a szomszéd kisebb BID-je, majd a kisebb portazonosító dönt.',
+            '**Kijelölt port** (designated port): minden szegmensen az a port, amelyik a legolcsóbban vezet a gyökér felé. A gyökérhíd minden portja kijelölt.',
+            'Ami ezek után marad, az **blokkolt** (alternate) port: nem továbbít, de figyeli a BPDU-kat.'
+          ]],
+          ['table', ['Sávszélesség', 'STP-költség (rövid)'], [
+            ['10 Mbit/s', '100'],
+            ['100 Mbit/s', '19'],
+            ['1 Gbit/s', '4'],
+            ['10 Gbit/s', '2']
+          ]],
+          ['p', 'A kapcsolók **BPDU** vezérlőkeretekkel osztják meg egymással a hídazonosítót és az útköltséget.']
+        ]
+      },
+      {
+        cim: 'Portállapotok és változatok',
+        blokkok: [
+          ['table', ['802.1D állapot', 'Mit csinál', 'Időzítő'], [
+            ['Blocking', 'csak BPDU-t fogad', 'max age: 20 s'],
+            ['Listening', 'BPDU-t küld és fogad, nem tanul', 'forward delay: 15 s'],
+            ['Learning', 'MAC-címeket tanul, még nem továbbít', 'forward delay: 15 s'],
+            ['Forwarding', 'továbbít és tanul', '–'],
+            ['Disabled', 'adminisztratívan kikapcsolva', '–']
+          ]],
+          ['p', 'Ezért tart a hagyományos STP-nél 30–50 másodpercig, mire egy port továbbítani kezd.'],
+          ['table', ['Változat', 'Lényege'], [
+            ['STP (802.1D)', 'egy fa az összes VLAN-ra, lassú'],
+            ['PVST+', 'Cisco: VLAN-onként külön fa'],
+            ['**RSTP (802.1w)**', 'gyors konvergencia (néhány másodperc); állapotai: discarding, learning, forwarding'],
+            ['**Rapid PVST+**', 'Cisco: RSTP VLAN-onként'],
+            ['MSTP (802.1s)', 'VLAN-csoportonként egy-egy fa']
+          ]]
+        ]
+      },
+      {
+        cim: 'STP-parancsok',
+        blokkok: [
+          ['code', 'SW1(config)#', `spanning-tree mode rapid-pvst
+! SW1 legyen a gyökérhíd a 10-es VLAN-ban
+spanning-tree vlan 10 root primary
+! vagy kézzel, kis prioritással
+spanning-tree vlan 10 priority 4096
+! gépek felé néző port: azonnal továbbít, BPDU-ra letiltja magát
+interface f0/5
+ spanning-tree portfast
+ spanning-tree bpduguard enable`],
+          ['code', 'SW1#', `show spanning-tree vlan 10`],
+          ['p', 'PortFastot csak végponti eszközök (PC, nyomtató) felé néző porton szabad bekapcsolni, másik kapcsoló felé soha.']
+        ]
+      },
+      {
+        cim: 'EtherChannel',
+        blokkok: [
+          ['ul', [
+            'Több fizikai Ethernet-link összefogása **egyetlen logikai linkké** (port-channel): nagyobb sávszélesség és redundancia.',
+            'Legfeljebb **8 aktív** tagport (LACP-vel további 8 tartalék).',
+            'Az STP **egy linknek** látja, ezért egyik tagportot sem blokkolja.',
+            'A tagportoknak egyezniük kell: **sebesség, duplex, VLAN- vagy trönkbeállítás**.',
+            'A forgalmat a kapcsoló forrás- és célcím (MAC vagy IP) alapján osztja szét a tagok között.'
+          ]],
+          ['table', ['Protokoll', 'Módok', 'Mikor jön létre a csatorna'], [
+            ['**LACP** (IEEE 802.3ad, nyílt)', 'active, passive', 'active–active, active–passive (passive–passive nem)'],
+            ['**PAgP** (Cisco)', 'desirable, auto', 'desirable–desirable, desirable–auto (auto–auto nem)'],
+            ['Kézi', 'on', 'csak on–on, egyeztetés nélkül']
+          ]],
+          ['code', 'SW1(config)#', `interface range g0/1 - 2
+ channel-group 1 mode active
+! a közös beállítás a logikai interfészre kerül
+interface port-channel 1
+ switchport mode trunk`],
+          ['code', 'SW1#', `show etherchannel summary
+show interfaces port-channel 1`],
+          ['key', 'Ha egy tagport beállítása eltér a többitől, kimarad a csatornából. Ezért a közös beállításokat a **port-channel** interfészen adjuk meg.']
+        ]
+      }
+    ]
+  },
+  {
+    id: 'wan-technologiak',
+    targy: 'halozat',
+    cim: 'WAN-technológiák',
+    leiras: 'Mire való a WAN, milyen fogalmak és eszközök kellenek hozzá, és milyen hozzáférési technológiák közül választhatunk.',
+    tema: 'wan',
+    reszek: [
+      {
+        cim: 'Mi a WAN?',
+        blokkok: [
+          ['ul', [
+            'A **WAN** nagy földrajzi területen köt össze hálózatokat: székhelyet, fiókirodákat, partnereket, távmunkásokat.',
+            'A LAN a szervezet saját eszközein fut; a WAN-t többnyire **szolgáltatótól bérlik**, és fizetni kell érte.',
+            'A WAN-szabványok jellemzően az OSI **fizikai és adatkapcsolati** rétegét írják le: jelátvitel, fizikai címzés, keretezés (beágyazás), adatfolyam-vezérlés.',
+            'A hálózat a céggel együtt nő: egy irodás LAN → kampuszhálózat → fiókirodák bérelt vonallal vagy VPN-nel → világméretű, elosztott hálózat.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Fogalmak',
+        blokkok: [
+          ['table', ['Fogalom', 'Jelentése'], [
+            ['**CPE**', 'az ügyfél telephelyén lévő eszköz (Customer Premises Equipment)'],
+            ['**Demarkációs pont**', 'ahol a szolgáltató felelőssége véget ér, és az ügyfélé kezdődik'],
+            ['**DTE**', 'az ügyfél adatvégberendezése, jellemzően a router'],
+            ['**DCE**', 'a DTE jelét a szolgáltató vonalához illeszti, és órajelet ad (modem, CSU/DSU)'],
+            ['**Helyi hurok** (local loop)', 'a kábel a demarkációs ponttól a szolgáltató központjáig'],
+            ['**Központ** (CO)', 'a szolgáltató legközelebbi telephelye']
+          ]]
+        ]
+      },
+      {
+        cim: 'Vonalkapcsolás és csomagkapcsolás',
+        blokkok: [
+          ['table', ['', 'Vonalkapcsolt', 'Csomagkapcsolt'], [
+            ['Működés', 'a kapcsolat idejére saját utat épít ki', 'csomagokra bont, a vonalon többen osztoznak'],
+            ['Példa', 'hagyományos telefon (PSTN), ISDN', 'internet, Frame Relay, ATM, MPLS, Metro Ethernet'],
+            ['Előny', 'garantált, állandó sávszélesség', 'jobb kihasználtság, olcsóbb'],
+            ['Hátrány', 'a lefoglalt vonal akkor is foglalt, ha épp nincs adat', 'a késleltetés változhat']
+          ]]
+        ]
+      },
+      {
+        cim: 'Privát WAN-technológiák',
+        blokkok: [
+          ['table', ['Technológia', 'Lényege', 'Jellemző'], [
+            ['**Bérelt vonal**', 'dedikált pont-pont kapcsolat', 'jó minőség, magas rendelkezésre állás, de drága és merev'],
+            ['Betárcsázós', 'modem a telefonvonalon', 'mindenhol elérhető, olcsó, de nagyon lassú'],
+            ['ISDN', 'digitális telefonvonal (BRI: 2B+D, PRI: 23 vagy 30 B-csatorna)', 'ma már alig használják'],
+            ['Frame Relay', 'virtuális áramkörök (PVC); azonosítójuk a **DLCI**', 'régi, ma Ethernet WAN és MPLS váltja'],
+            ['ATM', 'cellakapcsolás, a cella mindig **53 bájt**', 'kiszámítható, hangra is jó; elavulóban'],
+            ['**Metro Ethernet**', 'Ethernet a telephelyek között, többnyire optikán', 'olcsó, a meglévő eszközökkel könnyű összekötni'],
+            ['**MPLS**', 'a csomagok rövid **címkék** alapján haladnak a szolgáltató routerein', 'gyors, több protokollt visz, ügyfelenként elkülönít'],
+            ['VSAT', 'kis antennás műholdas kapcsolat', 'ahol nincs vezeték; nagy késleltetés']
+          ]]
+        ]
+      },
+      {
+        cim: 'Hozzáférés az interneten át',
+        blokkok: [
+          ['table', ['Technológia', 'Min fut'], [
+            ['**DSL**', 'a meglévő telefonos rézérpáron; a DSL-modem alakítja át az Ethernet-jelet'],
+            ['**Kábelnet**', 'a kábeltévé koaxiális hálózatán, kábelmodemmel; a környékbeliek osztoznak rajta'],
+            ['Optika (FTTH)', 'üvegszál egészen a lakásig'],
+            ['Vezeték nélküli', 'városi Wi-Fi, WiMAX, műholdas internet'],
+            ['**Mobil**', '3G, 4G/LTE, 5G mobilhálózaton']
+          ]],
+          ['p', 'Ezek olcsók és gyorsak, de az interneten nincs garantált minőség, és a forgalom nyilvános hálózaton megy. Ezért telephelyek összekötésére **VPN**-t építünk föléjük.']
+        ]
+      },
+      {
+        cim: 'VPN',
+        blokkok: [
+          ['p', 'A **VPN** titkosított, hitelesített alagút a nyilvános hálózaton (az interneten) át. Előnyei: **olcsó**, **biztonságos**, **jól bővíthető**, és bármilyen szélessávú hozzáférés fölött működik.'],
+          ['table', ['Típus', 'Mit köt össze', 'Hol fut a VPN'], [
+            ['**Site-to-site**', 'két telephely teljes hálózatát, tartósan', 'a telephelyek routerein vagy tűzfalain – a felhasználók nem is látják'],
+            ['**Remote-access**', 'egy-egy felhasználó eszközét a cég hálózatával', 'a felhasználó gépén futó VPN-kliensben vagy a böngészőben']
+          ]]
+        ]
+      },
+      {
+        cim: 'Hogyan válasszunk?',
+        blokkok: [
+          ['ol', [
+            'Mire használják a hálózatot? (adat, hang, videó, felhő)',
+            'Mekkora területen kell átívelnie? (város, ország, világ)',
+            'Milyen forgalmi igények vannak? (sávszélesség, késleltetés, rendelkezésre állás)',
+            'Mennyire érzékeny az adat? (biztonság, titkosítás)',
+            'Mennyi pénz jut rá?'
+          ]],
+          ['key', 'Közeli fióknak, kiszámítható forgalomhoz bérelt vonal vagy Metro Ethernet; távoli vagy külföldi telephelyhez internet + VPN; ahol semmi sincs, ott mobil vagy műhold.']
+        ]
+      }
+    ]
+  },
+  {
+    id: 'ppp',
+    targy: 'halozat',
+    cim: 'Soros vonal és PPP',
+    leiras: 'Soros pont-pont kapcsolatok, a HDLC és a PPP működése, PAP és CHAP hitelesítés, beállítás és hibaelhárítás.',
+    tema: 'ppp',
+    reszek: [
+      {
+        cim: 'Soros pont-pont kapcsolat',
+        blokkok: [
+          ['ul', [
+            '**Soros** átvitelnél a bitek egymás után, egy csatornán mennek; **párhuzamosnál** egyszerre, több vezetéken.',
+            'A **pont-pont** (bérelt) vonal két telephelyet köt össze; a szolgáltató külön erőforrást tart fenn rá, ezért drága.',
+            '**TDM** (időosztásos multiplexelés): több logikai csatorna osztozik egy fizikai vonalon, mindegyik a saját időrésében küld. Az **STDM** csak annak ad időrést, akinek van küldenivalója.',
+            'Optikai TDM-szabvány a **SONET** és az **SDH**.',
+            'Soros csatlakozószabványok: RS-232, V.35, HSSI.'
+          ]]
+        ]
+      },
+      {
+        cim: 'DTE, DCE és az órajel',
+        blokkok: [
+          ['p', 'A **DTE** az ügyfél eszköze (a router), a **DCE** illeszti a szolgáltató vonalához, és ő adja az **órajelet** (modem, CSU/DSU). Laborban két routert közvetlenül kötünk össze: ilyenkor a kábel **DCE-végét** fogadó routeren kell megadni az órajelet.'],
+          ['code', 'R1#', `! kiírja, DTE vagy DCE kábel van-e bedugva
+show controllers serial0/0/0`],
+          ['code', 'R1(config-if)#', `clock rate 128000`]
+        ]
+      },
+      {
+        cim: 'HDLC',
+        blokkok: [
+          ['ul', [
+            'Az ISO bit-orientált, szinkron adatkapcsolati protokollja; a keret elején és végén a **01111110** jelzőbájt (flag) áll.',
+            'A **Cisco HDLC** egy kiegészítéssel több hálózati protokollt is szállít. Ez az **alapértelmezett beágyazás** a Cisco soros interfészein.',
+            'Csak Cisco–Cisco kapcsolatban működik. Más gyártó eszközével **PPP** kell.'
+          ]]
+        ]
+      },
+      {
+        cim: 'A PPP felépítése',
+        blokkok: [
+          ['table', ['Rész', 'Feladata'], [
+            ['HDLC-szerű keretezés', 'a csomagok beágyazása a pont-pont linkre'],
+            ['**LCP** (Link Control Protocol)', 'a link felépítése, a beállítások egyeztetése, tesztelése és lebontása'],
+            ['**NCP**-k (Network Control Protocol)', 'hálózati protokollonként egy-egy: IPv4-hez **IPCP**, IPv6-hoz **IPv6CP**']
+          ]],
+          ['p', 'A PPP előnyei a HDLC-vel szemben: **nyílt szabvány**, tud **hitelesítést** (PAP, CHAP), **tömörítést**, **minőségfigyelést** (bontja a túl hibás linket) és **multilinket** (több soros vonal egy logikai linkként).']
+        ]
+      },
+      {
+        cim: 'Így épül fel a kapcsolat',
+        blokkok: [
+          ['ol', [
+            '**LCP: a link felépítése.** A két fél Configure-Request üzenetekkel egyezteti a beállításokat; a Configure-Ack zárja le.',
+            '**Minőségvizsgálat és hitelesítés** (ha be van állítva). Ha a hitelesítés nem sikerül, itt vége.',
+            '**NCP: a hálózati protokollok beállítása.** Ezután megy az IP-forgalom.'
+          ]],
+          ['table', ['LCP-kerettípus', 'Üzenetek'], [
+            ['Linkfelépítés', 'Configure-Request, Configure-Ack, Configure-Nak, Configure-Reject'],
+            ['Karbantartás', 'Echo-Request, Echo-Reply, Discard-Request, Code-Reject, Protocol-Reject'],
+            ['Lebontás', 'Terminate-Request, Terminate-Ack']
+          ]]
+        ]
+      },
+      {
+        cim: 'PAP és CHAP',
+        blokkok: [
+          ['table', ['', 'PAP', 'CHAP'], [
+            ['Kézfogás', 'kétutas: a kliens elküldi a nevet és a jelszót', 'háromutas: kihívás → válasz → elfogadás vagy elutasítás'],
+            ['A jelszó', '**titkosítatlanul** megy át', 'sosem megy át: csak a kihívásból és a jelszóból számolt **MD5-hash**'],
+            ['Mikor', 'egyszer, a kapcsolat elején', 'az elején, és a kapcsolat alatt ismételten is'],
+            ['Biztonság', 'gyenge', 'erősebb – ezt használjuk']
+          ]],
+          ['key', 'CHAP-nál mindkét routeren fel kell venni a **másik** router hostnevét felhasználóként, **ugyanazzal a jelszóval**.']
+        ]
+      },
+      {
+        cim: 'Beállítás',
+        blokkok: [
+          ['code', 'R1(config)#', `hostname R1
+! a másik router neve és a közös jelszó
+username R2 password titok
+interface s0/0/0
+ ip address 10.0.0.1 255.255.255.252
+ encapsulation ppp
+ ppp authentication chap
+! nem kötelező: tömörítés és minőségfigyelés
+ compress predictor
+ ppp quality 80`],
+          ['code', 'R2(config)#', `hostname R2
+username R1 password titok
+interface s0/0/0
+ ip address 10.0.0.2 255.255.255.252
+ encapsulation ppp
+ ppp authentication chap`],
+          ['p', 'A `ppp authentication chap pap` előbb CHAP-pal próbálkozik, és ha a másik fél nem ismeri, PAP-pal. PAP esetén a küldő oldalon a `ppp pap sent-username R1 password titok` adja meg az elküldött nevet és jelszót.']
+        ]
+      },
+      {
+        cim: 'Hibaelhárítás',
+        blokkok: [
+          ['table', ['A show interfaces s0/0/0 első sora', 'Valószínű ok'], [
+            ['administratively down, line protocol is down', 'az interfész `shutdown` állapotban van'],
+            ['down, line protocol is down', 'fizikai hiba: kábel, csatlakozó, a túloldal nem él'],
+            ['up, line protocol is down', 'eltér a beágyazás (HDLC ↔ PPP), sikertelen a hitelesítés, vagy hiányzik az órajel'],
+            ['up, line protocol is up', 'a link rendben van']
+          ]],
+          ['code', 'R1#', `show interfaces s0/0/0
+debug ppp negotiation
+debug ppp authentication
+! a debug kikapcsolása
+undebug all`]
+        ]
+      }
+    ]
+  },
+  {
+    id: 'acl-tuzfal',
+    targy: 'halozat',
+    cim: 'ACL-ek és tűzfalak',
+    leiras: 'Hozzáférési listák írása és elhelyezése, a tűzfalak típusai, a DMZ, és a zóna alapú tűzfal (ZPF) beállítása Cisco routeren.',
+    tema: 'tuzfal',
+    reszek: [
+      {
+        cim: 'Az ACL működése',
+        blokkok: [
+          ['ul', [
+            'Az ACL sorai (ACE-k) **engedélyező (permit)** vagy **tiltó (deny)** szabályok.',
+            'A router **fentről lefelé** halad, és az **első illeszkedő** sornál megáll – ezért a szűkebb feltételek kerüljenek előre.',
+            'A lista végén **rejtett tiltás** van (`deny any`): ami semmire nem illeszkedett, eldobódik.',
+            'Egy interfészen **protokollonként és irányonként (be/ki) egy** ACL lehet.',
+            'Új sor a lista **végére** kerül, hacsak nem adunk meg sorszámot.',
+            'A router által **saját maga** küldött csomagokat a kimenő ACL nem szűri.',
+            'Előbb írjuk meg az ACL-t, csak utána tegyük az interfészre.'
+          ]],
+          ['table', ['Típus', 'Számtartomány', 'Mit vizsgál', 'Hová kerüljön'], [
+            ['**Normál**', '1–99, 1300–1999', 'csak a forráscímet', 'a **célhoz** közel'],
+            ['**Kiterjesztett**', '100–199, 2000–2699', 'protokoll, forrás, cél, port', 'a **forráshoz** közel'],
+            ['Nevesített', 'név a szám helyett', 'normál vagy kiterjesztett', 'mint fent – soronként szerkeszthető']
+          ]]
+        ]
+      },
+      {
+        cim: 'ACL-parancsok',
+        blokkok: [
+          ['code', 'R1(config)#', `! normál ACL: a 192.168.10.0/24 tiltva, minden más engedve
+access-list 10 deny 192.168.10.0 0.0.0.255
+access-list 10 permit any
+interface g0/2
+ ip access-group 10 out
+! nevesített, kiterjesztett: a 10-es hálózat csak webre mehet a szerverhez
+ip access-list extended CSAK-WEB
+ permit tcp 192.168.10.0 0.0.0.255 host 10.1.1.10 eq 80
+ permit tcp 192.168.10.0 0.0.0.255 host 10.1.1.10 eq 443
+ deny ip any any log
+interface g0/1
+ ip access-group CSAK-WEB in
+! SSH csak a rendszergazda gépéről
+access-list 20 permit host 192.168.1.100
+line vty 0 4
+ access-class 20 in`],
+          ['key', 'Interfészre `ip access-group`, VTY-vonalra `access-class` kell.'],
+          ['code', 'R1(config)#', `! sor törlése és beszúrása egy meglévő ACL-be
+ip access-list extended CSAK-WEB
+ no 20
+ 15 permit tcp 192.168.10.0 0.0.0.255 host 10.1.1.10 eq 8080`],
+          ['p', 'A sorszámokat a `show access-lists` mutatja (alapból 10, 20, 30 …). Normál ACL-nél a router a konkrét hosztokra vonatkozó sorokat előrébb sorolhatja.']
+        ]
+      },
+      {
+        cim: 'Védekezés ACL-ekkel',
+        blokkok: [
+          ['ul', [
+            '**Antispoofing**: kívülről eldobjuk a saját belső, privát (10.x, 172.16–31.x, 192.168.x), loopback (127.x) és más foglalt forráscímű csomagokat – ezek biztosan hamisak.',
+            '**Csak a szükséges forgalom**: kívülről csak a nyilvános szolgáltatások (pl. web, levelezés) felé engedünk forgalmat.',
+            '**ICMP**: a hibakereséshez kellő válaszokat (echo-reply, unreachable, time-exceeded) beengedjük, a kívülről jövő pinget tilthatjuk.',
+            '**SNMP**: kívülről tiltjuk, belül csak a felügyeleti gépnek engedjük.'
+          ]],
+          ['p', 'IPv6-ra csak **nevesített** ACL írható, és az `ipv6 traffic-filter` paranccsal kerül az interfészre. A végén rejtetten engedi a szomszédfelderítést (NDP), utána tilt mindent.'],
+          ['code', 'R1(config)#', `ipv6 access-list NINCS-TELNET
+ deny tcp any any eq 23
+ permit ipv6 any any
+interface g0/0
+ ipv6 traffic-filter NINCS-TELNET in`]
+        ]
+      },
+      {
+        cim: 'Tűzfaltípusok',
+        blokkok: [
+          ['p', 'A tűzfal egy olyan pont a hálózatban, amelyen a forgalomnak át kell mennie, és ahol a hozzáférési szabályokat betartatjuk. Ellenálló a támadásokkal szemben.'],
+          ['table', ['Típus', 'Hogyan dönt', 'Gyengesége'], [
+            ['**Csomagszűrő** (állapotmentes)', 'címek, protokoll és port alapján, minden csomagot külön vizsgál', 'nem tudja, hogy egy csomag egy kért kapcsolat válasza-e'],
+            ['**Állapottartó** (stateful)', 'állapottáblában tartja nyilván a kapcsolatokat; a belülről kért válaszokat visszaengedi', 'az alkalmazási rétegbeli támadásokat nem látja'],
+            ['**Alkalmazásszintű** (proxy)', 'a tartalmat is érti (pl. HTTP-kérés)', 'lassabb, több erőforrást kér'],
+            ['**NAT-tűzfal**', 'elrejti a belső címeket, kívülről nem lehet közvetlenül megszólítani a belső gépeket', 'egyedül kevés védelmet ad']
+          ]],
+          ['table', ['Előnyök', 'Hátrányok'], [
+            ['védi az érzékeny gépeket és alkalmazásokat', 'a rosszul beállított tűzfal komoly bajt okoz'],
+            ['kiszűri a rosszindulatú adatot és a hibás protokollhasználatot', 'egyes alkalmazások nem tudnak biztonságosan átmenni rajta'],
+            ['egyszerűbb, jól bővíthető biztonsági házirend', 'lassíthatja a hálózatot'],
+            ['a hozzáférés-szabályozás egy helyen van', 'tiltott forgalom elrejthető a megengedettben']
+          ]]
+        ]
+      },
+      {
+        cim: 'Tűzfal a hálózattervezésben',
+        blokkok: [
+          ['ul', [
+            '**Belső** hálózat: megbízható. **Külső** (internet): nem megbízható.',
+            '**DMZ**: külön hálózatrész a kívülről is elérhető szervereknek (web, levelezés). Ha egy DMZ-beli szervert feltörnek, a támadó még nincs bent a belső hálózatban.',
+            '**Réteges védelem**: a tűzfal csak egy réteg – kell mellé frissítés, víruskeresés, jogosultságkezelés, naplózás.'
+          ]],
+          ['key', 'Jó gyakorlat: alapból **minden tiltva**, csak a szükséges szolgáltatások engedve; a tűzfal a biztonsági határokon álljon; fizikailag is védjük; a naplóit rendszeresen nézzük át.']
+        ]
+      },
+      {
+        cim: 'Zóna alapú tűzfal (ZPF)',
+        blokkok: [
+          ['ul', [
+            'Az interfészeket **zónákba** soroljuk; a szabályok zónák között érvényesek, nem interfészenként.',
+            'Két különböző zóna között alapból **minden tiltott**. Egy zónán belül nincs szűrés.',
+            'Egy interfész csak **egy** zónába tartozhat. Zónatag és zónán kívüli interfész között a forgalom **eldobódik**.',
+            'A **self** zóna maga a router: a neki szóló és a tőle induló forgalom alapból nincs szűrve.',
+            'Ugyanarra az interfészre ne tegyünk klasszikus tűzfalat (ip inspect) és ZPF-et is.'
+          ]],
+          ['table', ['Művelet', 'Jelentése'], [
+            ['**inspect**', 'állapottartó vizsgálat: átengedi, és a válaszokat automatikusan visszaengedi'],
+            ['**pass**', 'átengedi, de csak ebben az irányban, állapot nélkül (mint az ACL permit)'],
+            ['**drop**', 'eldobja (mint az ACL deny); `log`-gal naplózható']
+          ]],
+          ['ol', [
+            '**Zónák** létrehozása (`zone security`).',
+            '**Forgalom azonosítása** osztálytérképpel (`class-map type inspect`): MIT figyelünk.',
+            '**Szabály** (`policy-map type inspect`): MIT csináljunk vele.',
+            '**Zónapár** és a szabály hozzárendelése (`zone-pair security`, `service-policy`): MERRE.',
+            '**Interfészek** zónába sorolása (`zone-member security`).'
+          ]],
+          ['code', 'R1(config)#', `zone security INSIDE
+zone security OUTSIDE
+class-map type inspect match-any IN-NET
+ match protocol http
+ match protocol https
+ match protocol dns
+ match protocol icmp
+policy-map type inspect IN-2-OUT
+ class type inspect IN-NET
+  inspect
+ class class-default
+  drop
+zone-pair security IN-OUT source INSIDE destination OUTSIDE
+ service-policy type inspect IN-2-OUT
+interface g0/0
+ zone-member security INSIDE
+interface s0/0/0
+ zone-member security OUTSIDE`],
+          ['code', 'R1#', `show zone security
+show zone-pair security
+show policy-map type inspect zone-pair sessions`]
+        ]
+      }
+    ]
+  },
+
   /* =====================================================================
    * SZERVEREK – LINUX
    * ===================================================================== */
@@ -536,6 +1112,524 @@ lsmod
 # modul betöltése és eltávolítása
 modprobe modulnév
 modprobe -r modulnév`]
+        ]
+      }
+    ]
+  },
+  {
+    id: 'linux-fajlok',
+    targy: 'szerver',
+    cim: 'Linux 4. – A Linux fájljai',
+    leiras: 'Az egyetlen könyvtárfa, a szabványos könyvtárak, az elérési utak, a fájl- és lemezkezelő parancsok, a linkek és az eszközfájlok.',
+    tema: 'linux-fajlok',
+    reszek: [
+      {
+        cim: 'Egyetlen könyvtárfa',
+        blokkok: [
+          ['ul', [
+            'A Linuxban **nincsenek meghajtóbetűjelek** (C:, D:). Minden fájl egyetlen, a **gyökérből (`/`)** induló fában van.',
+            'Mindegy, hol van fizikailag a fájl – másik partíción, pendrive-on, vagy csak a memóriában (virtuális fájl): egy könyvtárba **csatolva** (mount) jelenik meg a fában.',
+            'Fájl sokféle lehet: hagyományos fájl, könyvtár, link, eszközfájl, folyamatfájl.',
+            'A gyökér szabványos alkönyvtárait a **Filesystem Hierarchy Standard (FHS)** írja le. Nem minden disztribúció követi szigorúan.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Könyvtárak a gyökérben',
+        blokkok: [
+          ['table', ['Könyvtár', 'Mi van benne'], [
+            ['`/bin`', 'alapprogramok (ls, cp, bash)'],
+            ['`/sbin`', 'rendszergazdai programok (fdisk, mkfs)'],
+            ['`/etc`', '**beállítófájlok** (fstab, passwd, shadow, hosts)'],
+            ['`/root`', 'a **root** felhasználó saját könyvtára'],
+            ['`/home`', 'a többi felhasználó saját könyvtára (/home/anna)'],
+            ['`/usr`', 'felhasználói programok és könyvtáraik'],
+            ['`/var`', '**változó adatok**: naplók (/var/log), várakozási sorok, zárolófájlok'],
+            ['`/dev`', 'eszközfájlok'],
+            ['`/lib`', 'megosztott programkönyvtárak'],
+            ['`/boot`', 'a rendszerindításhoz kellő fájlok: kernel, initrd, GRUB'],
+            ['`/tmp`', 'ideiglenes fájlok'],
+            ['`/mnt`', 'ideiglenes csatolások helye'],
+            ['`/proc`', '**virtuális** fájlrendszer: a kernel itt mutatja a folyamatokat és a hardvert']
+          ]],
+          ['p', 'Néhány fontos fájl: `/var/log/syslog` (a rendszer naplóbejegyzései), `/var/log/messages` (a kernel üzenetei, egyes rendszereken), `/bin/sh` (a szabványos Bourne shell), `/bin/bash` (a kibővített Bourne Again Shell), `/bin/dash` (a Debian alapértelmezett sh-ja).']
+        ]
+      },
+      {
+        cim: 'Elérési utak',
+        blokkok: [
+          ['table', ['Jelölés', 'Jelentése', 'Példa'], [
+            ['**Abszolút** út', '`/`-rel kezdődik, a gyökérből indul; mindegy, hol állsz', '`/var/log/syslog`'],
+            ['**Relatív** út', 'az aktuális könyvtárból indul, nincs elején `/`', '`log/syslog`'],
+            ['`.`', 'az aktuális könyvtár', '`cp /etc/hosts .`'],
+            ['`..`', 'a szülőkönyvtár', '`cd ../kepek`'],
+            ['`~`', 'a felhasználó saját könyvtára', 'annánál `/home/anna`, rootnál `/root`']
+          ]],
+          ['p', 'Hogy most hol állsz, a `pwd` (print working directory) parancs írja ki; a legtöbb rendszeren a promptban is látszik.']
+        ]
+      },
+      {
+        cim: 'Fájl- és lemezkezelő parancsok',
+        blokkok: [
+          ['code', 'Linux terminál', `cd /etc                  # könyvtárváltás
+ls -l                    # részletes lista
+cp forras.txt cel.txt    # másolás (könyvtárba: cp forras.txt mappa/)
+cp -r mappa masolat      # könyvtár másolása mindenestül
+mv regi.txt uj.txt       # áthelyezés vagy átnevezés
+rm fajl.txt              # fájl törlése
+rm -r mappa              # könyvtár törlése mindenestül – óvatosan!
+mkdir uj_mappa           # könyvtár létrehozása
+rmdir ures_mappa         # ÜRES könyvtár törlése
+touch ures.txt           # üres fájl létrehozása`],
+          ['code', 'Linux terminál (root)', `fdisk -l                 # lemezek és partíciók listája
+cfdisk /dev/sdb          # „menüs” partícionálás
+mkfs.ext4 /dev/sdb1      # formázás ext4-re
+fsck.ext4 /dev/sdb1      # ellenőrzés – csak csatolatlanul!
+mount /dev/sdb1 /mnt     # csatolás a /mnt könyvtárba
+umount /mnt              # lecsatolás
+mount                    # mi van most csatolva
+df -h                    # foglaltság, olvasható mértékegységgel
+cat /etc/fstab           # induláskor csatolandó fájlrendszerek`],
+          ['key', 'Az `fsck`-t csak **csatolatlan** vagy csak olvashatóan csatolt fájlrendszeren szabad futtatni, különben több kárt okozhat, mint hasznot.']
+        ]
+      },
+      {
+        cim: 'Fájltípusok az ls -l kimenetében',
+        blokkok: [
+          ['p', 'Az `ls -l` minden sora a fájl típusával kezdődik, utána jön a 3 × 3 jogosultságbit (tulajdonos, csoport, mások – részletesen a Linux 8. jegyzetben), a végén egy `+`, ha ACL is vonatkozik rá.'],
+          ['table', ['Első karakter', 'Típus'], [
+            ['`-`', 'hagyományos fájl'],
+            ['`d`', 'könyvtár (directory)'],
+            ['`l`', 'szimbolikus link'],
+            ['`c`', 'karakteres eszköz: bájtonként kezeli az adatot (terminál, soros port)'],
+            ['`b`', 'blokkos eszköz: blokkonként kezeli az adatot (merevlemez)']
+          ]]
+        ]
+      },
+      {
+        cim: 'Hard link és szimbolikus link',
+        blokkok: [
+          ['table', ['', 'Hard link', 'Szimbolikus link (symlink)'], [
+            ['Mi ez?', 'újabb fájlbejegyzés **ugyanarra az adatra**', 'kis fájl, amely csak egy **elérési utat** tárol'],
+            ['Más fájlrendszerre mutathat?', 'nem, csak azonos fájlrendszeren belül', 'igen'],
+            ['Ha törlik az eredetit', 'az adat megmarad, a többi bejegyzésen át elérhető', 'a link **törött** lesz (de ha a fájl visszakerül, újra él)'],
+            ['Mikor szabadul fel a hely?', 'ha már egy bejegyzés sem mutat rá, és egy folyamat sem használja', '–'],
+            ['Létrehozás', '`ln eredeti uj`', '`ln -s eredeti uj`']
+          ]],
+          ['code', 'Linux terminál', `ln /home/anna/adat.txt /home/anna/masik_nev.txt
+ln -s /etc/nginx/nginx.conf ~/nginx.conf`]
+        ]
+      },
+      {
+        cim: 'Eszközfájlok',
+        blokkok: [
+          ['p', 'A Linuxban a **hardver is fájl**: a /dev könyvtárban jelenik meg, és fájlként olvasható, írható.'],
+          ['table', ['Eszközfájl', 'Mi ez'], [
+            ['`/dev/sda`, `/dev/sda1`', 'az első lemez és annak első partíciója'],
+            ['`/dev/null`', '„fekete lyuk”: mindent elnyel, olvasva üres'],
+            ['`/dev/zero`', 'végtelen sok nullabájt forrása'],
+            ['`/dev/random`, `/dev/urandom`', 'véletlen számok forrása'],
+            ['`/dev/loop0`', 'hurokeszköz: egy fájlt (pl. ISO-t) eszközként mutat'],
+            ['`/dev/md0`', 'az első szoftveres RAID-tömb'],
+            ['`/dev/tty1`', 'az első karakteres konzol']
+          ]],
+          ['code', 'Linux terminál', `# a hibaüzenetek eldobása
+find / -name "*.conf" 2>/dev/null`]
+        ]
+      }
+    ]
+  },
+  {
+    id: 'linux-disztribuciok',
+    targy: 'szerver',
+    cim: 'Linux 5. – Disztribúciók',
+    leiras: 'Mi a disztribúció, miben különböznek egymástól, milyen csomagkezelőket használnak, és melyiket mire érdemes választani.',
+    tema: 'linux-disztro',
+    reszek: [
+      {
+        cim: 'Mi a disztribúció?',
+        blokkok: [
+          ['p', 'A **disztribúció** olyan összeállítás, amely egy **használatra kész** Linux (GNU/Linux) operációs rendszert és hozzá **válogatott programokat** tartalmaz. A kernel mindegyikben közös, a köré épített válogatás és a karbantartás módja tér el.']
+        ]
+      },
+      {
+        cim: 'Miben különböznek?',
+        blokkok: [
+          ['ul', [
+            '**Célközönség**: kezdők, profik, rendszergazdák, kísérletezők, régi vagy gyenge gépek.',
+            '**Beállítás módja**: minden grafikus felületen, vagy a beállítófájlok szerkesztésével.',
+            '**Frissesség vagy stabilitás**: mindig a legújabb programok, vagy jól kitesztelt, de kissé régebbi csomagok.',
+            '**Felület**: grafikus asztal, vagy csak karakteres konzol.',
+            '**Csomagkezelő**: hogyan telepít, frissít és távolít el programokat.',
+            '**Könyvtárszerkezet**: többnyire hasonló, de lehetnek eltérések (a GoboLinux például teljesen máshogy épül fel).',
+            '**Kiadási ciklus**: fix (pl. félévente új kiadás), vagy kötetlen, folyamatos (rolling).',
+            '**Terjesztés**: kereskedelmi (fizetős támogatással) vagy közösségi; vállalati vagy otthoni felhasználásra.'
+          ]],
+          ['p', 'A legtöbb disztribúcióban közös, hogy komolyan veszik a biztonságot: az ismert hibák javítását **gyorsan, csomagfrissítésként** adják ki.']
+        ]
+      },
+      {
+        cim: 'Csomagkezelők',
+        blokkok: [
+          ['table', ['Család', 'Példák', 'Csomag', 'Telepítés'], [
+            ['Debian', 'Debian, Ubuntu, Linux Mint, Kali', '.deb (dpkg)', '`apt install csomag`'],
+            ['Red Hat', 'RHEL, Fedora, Rocky, AlmaLinux', '.rpm', '`dnf install csomag`'],
+            ['SUSE', 'openSUSE, SLES', '.rpm', '`zypper install csomag`'],
+            ['Arch', 'Arch Linux, Manjaro', 'pacman-csomag', '`pacman -S csomag`']
+          ]],
+          ['code', 'Debian, Ubuntu', `apt update          # a csomaglisták frissítése
+apt upgrade         # a telepített csomagok frissítése
+apt install nginx   # telepítés
+apt remove nginx    # eltávolítás`]
+        ]
+      },
+      {
+        cim: 'Kernel és hardvertámogatás',
+        blokkok: [
+          ['ul', [
+            'A kernel közös, de a disztribúciók eltérhetnek a **kernel verziójában**.',
+            'A **vanilla** kernel a hivatalosan kiadott, módosítatlan változat; sok disztribúció saját javításokkal módosítja.',
+            'Mivel a hardvertámogatás a kernelből jön, ami az egyik disztribúció alatt működik, az elvileg bármelyik másik alatt is működésre bírható (ugyanazon az architektúrán).',
+            'Célplatform szerint: **szerver**, **asztali** és **beágyazott** (router, tűzfal, NAS) disztribúciók.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Különleges célú disztribúciók',
+        blokkok: [
+          ['table', ['Cél', 'Példa'], [
+            ['Biztonsági tesztelés, etikus hekkelés', 'Kali Linux'],
+            ['Hang- és videóstúdió', 'AV Linux'],
+            ['Tűzfal, router', 'LEAF, OpenWrt, pfSense (ez utóbbi FreeBSD-alapú)'],
+            ['Hálózati tárhely (NAS)', 'EasyNAS, TrueNAS'],
+            ['Szerver', 'Debian, Ubuntu Server, Rocky Linux'],
+            ['Kisgép, oktatás', 'Raspberry Pi OS']
+          ]],
+          ['key', 'Szerverre **stabil, hosszú támogatású** kiadást választunk (pl. Debian stable, Ubuntu LTS), mert ott a kiszámíthatóság fontosabb a legújabb funkcióknál.']
+        ]
+      }
+    ]
+  },
+  {
+    id: 'linux-rendszerindulas',
+    targy: 'szerver',
+    cim: 'Linux 6. – Rendszerindulás és felületek',
+    leiras: 'A bekapcsolástól a bejelentkezésig: BIOS, GRUB, kernel, init és systemd, futási szintek, karakteres és grafikus felületek.',
+    tema: 'linux-indulas',
+    reszek: [
+      {
+        cim: 'A hardver a bekapcsolás után',
+        blokkok: [
+          ['ol', [
+            'A tápegység alaphelyzetbe hozza az elektronikát.',
+            'A processzor önteszt után megkeresi a memóriát.',
+            'Elindul a **BIOS** (vagy UEFI): teszteli az alaplapi és bővítőeszközöket, kiosztja az erőforrásokat, betölti a kártyák saját BIOS-ait.',
+            'A beállítások szerinti **első rendszerindító eszközről** betölti a **bootloadert** (merevlemeznél az MBR-ből).',
+            'A bootloader betölt egy operációs rendszert.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Bootloader és kernel',
+        blokkok: [
+          ['ul', [
+            'Bootloaderek: **GRUB** (ma szinte egyeduralkodó), LILO (régi), syslinux (partícionálatlan eszközökről, pl. pendrive-ról).',
+            'A GRUB betölti a **kernelt** és az **initrd**-t (kezdeti ramdiszk), majd átadja a vezérlést a kernelnek.',
+            'A kernel az initrd-ből betölti az induláshoz kellő **modulokat** (pl. a lemezvezérlő driverét).',
+            'Csak olvashatóan csatolja a **gyökér-fájlrendszert**, ellenőrzi, majd elindítja az **init**et.'
+          ]],
+          ['table', ['GRUB-rész', 'Hol van', 'Ha itt akad el'], [
+            ['Stage 1', 'az MBR-ben', 'csak egy villogó kurzor látszik'],
+            ['Stage 1.5', 'az MBR utáni szektorokban, GPT-n egy külön bios_grub partíción; már érti a fájlrendszert', '`grub rescue>` prompt'],
+            ['Stage 2', 'a /boot/grub-ban; menüt ad, többféle rendszert és kernelt indít', 'a menüpont szerkeszthető (`e`), vagy GRUB parancssor']
+          ]],
+          ['p', '**Kernel panic** akkor lép fel, ha a kernel nem tudja csatolni a gyökér-fájlrendszert (nem látja a lemezt: hiányzó modul, rossz paraméter vagy initrd; vagy sérült a fájlrendszer), illetve ha a kernel egy része összeomlik. Ilyenkor a rendszer megáll.']
+        ]
+      },
+      {
+        cim: 'Az init és a futási szintek',
+        blokkok: [
+          ['p', 'A kernel után az **init** az első folyamat (**PID 1**): csatolja a fájlrendszereket, és a **futási szintnek** megfelelően elindítja vagy leállítja a szolgáltatásokat. Fajtái: **SysV init** (a legrégebbi), Upstart, **systemd** (ma a legtöbb disztribúción; a Debian a 8-as verzió óta ezt használja).'],
+          ['table', ['Futási szint', 'Jelentése', 'systemd-ben'], [
+            ['0', '**leállítás**', 'poweroff.target'],
+            ['1', '**egyfelhasználós** karbantartó mód (csak root, hálózat nélkül)', 'rescue.target'],
+            ['2–5', 'többfelhasználós módok, disztribúciónként eltérő céllal (2: többnyire többfelhasználós)', 'multi-user.target, graphical.target'],
+            ['6', '**újraindítás**', 'reboot.target']
+          ]]
+        ]
+      },
+      {
+        cim: 'Szolgáltatások kezelése',
+        blokkok: [
+          ['p', '**SysV init**: a szkriptek az `/etc/init.d`-ben vannak; az `/etc/rcN.d` könyvtárakban rájuk mutató szimbolikus linkek jelzik, mi induljon az N. futási szinten. A linkeket az `update-rc.d` kezeli. Futási szint váltása: `init 1`, `init 6` …'],
+          ['code', 'SysV init', `/etc/init.d/ssh start
+/etc/init.d/ssh stop
+/etc/init.d/ssh restart
+/etc/init.d/ssh status`],
+          ['p', '**systemd**: nem linkeket kell kézzel létrehozni, hanem paranccsal engedélyezni vagy tiltani. Alapparancsa a `systemctl`.'],
+          ['code', 'systemd', `systemctl start ssh        # indítás most
+systemctl stop ssh         # leállítás
+systemctl restart ssh      # újraindítás
+systemctl status ssh       # állapot és utolsó naplósorok
+systemctl enable ssh       # induljon a rendszerrel
+systemctl disable ssh      # ne induljon a rendszerrel
+systemctl is-enabled ssh   # elindul-e a rendszerrel?`],
+          ['key', 'A **start** csak most indít el; az **enable** a következő indításoktól. Új szolgáltatásnál általában mindkettő kell (`systemctl enable --now ssh`).']
+        ]
+      },
+      {
+        cim: 'Karakteres felületek',
+        blokkok: [
+          ['ul', [
+            'Az init végül elindítja a felhasználói felületet: a **getty** a karakteres bejelentkezést, egy **display manager** a grafikusat.',
+            'Egy képernyő, de alapból **6 párhuzamos konzol** (`/dev/tty1` … `/dev/tty6`). Váltás: **Alt+F1…F6**, grafikus felületről **Ctrl+Alt+F1…F6**.',
+            'Távoli karakteres elérés: **SSH** (a Telnet titkosítatlan, ne használd).',
+            'A **screen** virtuális terminált ad: leválhatsz róla, a benne futó program közben tovább fut.'
+          ]],
+          ['code', 'screen', `screen                 # új screen indítása
+screen -dmS mentes     # „mentes” nevű screen a háttérben
+# Ctrl+A, majd D       → leválás (a program fut tovább)
+screen -r mentes       # visszacsatlakozás`]
+        ]
+      },
+      {
+        cim: 'A grafikus felület rétegei',
+        blokkok: [
+          ['table', ['Réteg', 'Feladata', 'Példák'], [
+            ['**X szerver**', 'képernyő, billentyűzet, egér; magában csak egy üres háttér és egy egérmutató. A `DISPLAY` változó mondja meg, melyik X szerveren jelenjen meg egy program.', 'Xorg (régen XFree86); újabban Wayland'],
+            ['**Display manager**', 'grafikus bejelentkezés; rootként fut, de a munkamenetet már a felhasználó nevében indítja', 'GDM, LightDM, SDDM (KDM), XDM'],
+            ['**Window manager**', 'az ablakok kezelése és kinézete: mozgatás, átméretezés, keret, gombok', 'IceWM, Fluxbox, Metacity, Openbox'],
+            ['**Asztali környezet**', 'összehangolt csomag: display manager, window manager, panelek, alapprogramok', 'GNOME, KDE Plasma, Cinnamon, Xfce, MATE']
+          ]]
+        ]
+      }
+    ]
+  },
+  {
+    id: 'linux-shell',
+    targy: 'szerver',
+    cim: 'Linux 7. – Shell, folyamatok, szövegkezelés',
+    leiras: 'Mire való a shell, hogyan kezeld a folyamatokat, hogyan irányítsd át a be- és kimenetet, és melyik szövegszűrő mire jó.',
+    tema: 'linux-shell',
+    reszek: [
+      {
+        cim: 'A shell',
+        blokkok: [
+          ['ul', [
+            'A **shell** (parancsértelmező) fogadja és végrehajtja a parancsokat. Van **karakteres** (gépelt parancsok) és **grafikus** (egér, érintés) shell.',
+            'Gyakori karakteres shellek: `sh` (Bourne shell), `bash` (Bourne Again Shell), `dash`. Egyszerre több is telepítve lehet.',
+            'Hogy ki melyik shellt kapja, az **/etc/passwd** fájlban, a sora utolsó mezőjében van megadva.',
+            'Kilépés: `exit`, `logout` vagy **Ctrl+D** (fájlvége jel, sor elején).',
+            'A shell indításkor saját másolatot kap a **környezeti változókról**.'
+          ]],
+          ['table', ['', 'Belső parancs', 'Külső parancs'], [
+            ['Mi ez?', 'maga a shell hajtja végre', 'önálló programfájl'],
+            ['Példa', '`cd`, `echo`, `exit`, `jobs`', '`ls`, `cp`, `grep`'],
+            ['Hol keresi', '–', 'a **PATH** változóban felsorolt könyvtárakban']
+          ]],
+          ['code', 'Linux terminál', `echo $PATH        # hol keresi a shell a programokat
+type cd           # cd is a shell builtin
+type ls           # ls is /usr/bin/ls
+./szkript.sh      # az aktuális könyvtár nincs a PATH-ban!`]
+        ]
+      },
+      {
+        cim: 'Folyamatok',
+        blokkok: [
+          ['ul', [
+            'Minden futó program egy **folyamat** (processz), saját azonosítóval (**PID**).',
+            'A folyamatok **fát** alkotnak, a gyökere az **init** (PID 1). A shellből indított programok szülője a shell; ha a shellt bezárod, a gyerekei is leállnak.',
+            '**Interaktív** folyamat: a felhasználó indítja, az ő nevében fut, ő kezeli. **Szolgáltatás**: az init indítja, a kimenete naplóba megy.',
+            'A kernel a folyamatok adatait a **/proc** könyvtárban mutatja fájlokként.'
+          ]],
+          ['table', ['Billentyű vagy parancs', 'Mit csinál'], [
+            ['**Ctrl+C**', 'megszakítja az előtérben futó programot'],
+            ['**Ctrl+Z**', 'felfüggeszti (megállítja)'],
+            ['`jobs`', 'kilistázza a shell háttérben futó és felfüggesztett feladatait'],
+            ['`bg`', 'a felfüggesztett programot a háttérben futtatja tovább'],
+            ['`fg`', 'előtérbe hozza'],
+            ['`parancs &`', 'eleve a háttérben indítja'],
+            ['`ps aux`', 'az összes folyamat részletesen'],
+            ['`pstree`', 'a folyamatok fája'],
+            ['`top`, `htop`', 'folyamatosan frissülő lista, terhelés szerint'],
+            ['`kill PID`', 'leállítási jelet küld; `kill -9 PID` azonnal kilövi'],
+            ['`nice`, `renice`', 'a folyamat prioritása (−20 … 19; a nagyobb szám kisebb prioritás)']
+          ]]
+        ]
+      },
+      {
+        cim: 'Be- és kimenet átirányítása',
+        blokkok: [
+          ['p', 'Minden programnak van **bemenete** (alapból a billentyűzet), **alapkimenete** (1, alapból a képernyő) és **hibakimenete** (2, szintén a képernyő).'],
+          ['table', ['Jelölés', 'Jelentése', 'Példa'], [
+            ['`< fájl`', 'a bemenet fájlból jön', '`bc < szamolas.txt`'],
+            ['`> fájl`', 'a kimenet fájlba megy, **felülírja**', '`ls > lista.txt`'],
+            ['`>> fájl`', 'a kimenet a fájl **végéhez fűződik**', '`date >> naplo.txt`'],
+            ['`|` (pipe)', 'az első program kimenete a második bemenete', '`ls /etc | grep conf`'],
+            ['`2> fájl`', 'csak a hibakimenet megy a fájlba', '`find / -name x 2> hibak.txt`'],
+            ['`2>&1`', 'a hibakimenet is oda megy, ahová az alapkimenet', '`find / -name x > minden.txt 2>&1`'],
+            ['`2>/dev/null`', 'a hibaüzenetek eldobása', '`find / -name x 2>/dev/null`']
+          ]]
+        ]
+      },
+      {
+        cim: 'Szövegszűrők',
+        blokkok: [
+          ['p', 'Szinte minden program szöveget ír ki, ezért a szűrőkkel bármilyen kimenet a kívánt formára hozható. A szöveg **sorokból** áll (a sor a sorvége jelig, `\\n`-ig tart), a sor **szavakból** (szóközzel vagy tabulátorral határolt részek).'],
+          ['table', ['Parancs', 'Mire jó', 'Hasznos kapcsolók'], [
+            ['`grep minta`', 'csak a mintát tartalmazó sorokat engedi át', '`-v` fordítva, `-i` kis/nagybetű mindegy, `-c` darabszám, `-C 2` ±2 sor környezet'],
+            ['`cut`', 'mezőket vág ki a sorokból', '`-d:` elválasztó, `-f1` vagy `-f2-3` mezők'],
+            ['`sed`', 'szöveget cserél (és még sok mást)', '`s/régi/új/g` csere, `-i` a fájlt helyben módosítja'],
+            ['`wc`', 'számol', '`-l` sorok, `-w` szavak, `-c` bájtok, `-L` leghosszabb sor'],
+            ['`cat`', 'kiírja a fájlt vagy a bemenetet', '`-n` sorszámmal'],
+            ['`more`', 'képernyőnként lapoz', 'Enter: 1 sor, szóköz: 1 oldal, q: kilépés'],
+            ['`less`', 'okosabb a more-nál: visszafelé is lapoz, keres', '`/szó` keresés'],
+            ['`head`, `tail`', 'a fájl eleje, vége (alapból 10 sor)', '`-n 5` sorok száma, `tail -f` élő követés'],
+            ['`awk`', '„mindenes”: mezőkre bont, formáz, csoportosít', '`awk -F: \'{print $1}\'`']
+          ]],
+          ['code', 'Linux terminál', `# felhasználónevek az /etc/passwd-ből
+cut -d: -f1 /etc/passwd
+# hány felhasználó shellje a bash?
+grep -c "/bin/bash" /etc/passwd
+# a rendszernapló élő követése, csak a hibák
+tail -f /var/log/syslog | grep -i error
+# csere egy fájl másolatában
+sed "s/alma/korte/g" be.txt > ki.txt
+# hány folyamat fut?
+ps aux | wc -l`]
+        ]
+      },
+      {
+        cim: 'Súgó: a man',
+        blokkok: [
+          ['p', 'Minden csomagból telepített programnak van kézikönyvoldala: `man parancs`. A kézikönyvek fejezetekre vannak osztva (1: felhasználói parancsok, 5: fájlformátumok, 8: rendszergazdai parancsok …). Ha egy névhez több oldal tartozik, megadható a fejezet: `man 5 passwd` a fájl formátumát, `man 1 passwd` a parancsot írja le. Kilépés: `q`.']
+        ]
+      }
+    ]
+  },
+  {
+    id: 'linux-felhasznalok',
+    targy: 'szerver',
+    cim: 'Linux 8. – Felhasználók és jogosultságok',
+    leiras: 'Felhasználók és csoportok kezelése, a passwd és a shadow fájl, jelszólejárat, felhasználóváltás és a fájljogosultságok.',
+    tema: 'linux-jogok',
+    reszek: [
+      {
+        cim: 'A fontos fájlok',
+        blokkok: [
+          ['table', ['Fájl', 'Mi van benne', 'Ki olvashatja'], [
+            ['`/etc/passwd`', 'a fiókok adatai: név, UID, GID, teljes név, saját könyvtár, shell', 'mindenki'],
+            ['`/etc/shadow`', 'a jelszóhash-ek és a lejárati adatok', 'csak a root'],
+            ['`/etc/group`', 'a csoportok és a tagjaik', 'mindenki'],
+            ['`/etc/login.defs`', 'alapbeállítások: jelszólejárat, UID-tartomány, hash-algoritmus', 'mindenki'],
+            ['`/etc/skel`', 'ezt másolja az új felhasználó saját könyvtárába', '–']
+          ]],
+          ['code', '/etc/passwd egy sora', `anna:x:1001:1001:Kiss Anna:/home/anna:/bin/bash
+# név : x (a jelszó a shadow-ban) : UID : GID : teljes név : saját könyvtár : shell`],
+          ['p', 'Régen a jelszó is a passwd-ben volt, de azt mindenki olvashatja, ezért a hash átkerült a csak root által olvasható **shadow** fájlba.']
+        ]
+      },
+      {
+        cim: 'A shadow fájl mezői',
+        blokkok: [
+          ['ol', [
+            'Felhasználónév',
+            'Jelszóhash (ha `!`-lel kezdődik, a fiók **zárolva** van)',
+            'Az utolsó jelszócsere napja, 1970. január 1-jétől számolva',
+            'Legalább ennyi napnak kell eltelnie a következő cseréig',
+            'Legfeljebb ennyi napig érvényes a jelszó',
+            'Ennyi nappal a lejárat előtt figyelmeztet',
+            'A lejárat után ennyi nap múlva zárolja a fiókot (inaktív napok)',
+            'A fiók lejárata, 1970. január 1-jétől számolt napban'
+          ]]
+        ]
+      },
+      {
+        cim: 'Felhasználók és csoportok kezelése',
+        blokkok: [
+          ['code', 'Linux terminál (root)', `adduser anna                       # Debian: kérdez, saját könyvtárat is csinál
+useradd -m -s /bin/bash -G info anna  # minden rendszeren, kapcsolókkal
+passwd anna                        # jelszó beállítása
+usermod -aG sudo anna              # csoport hozzáadása (-a nélkül a többi elvész!)
+usermod -s /bin/zsh anna           # shell módosítása
+usermod -L anna                    # zárolás
+userdel -r anna                    # törlés a saját könyvtárral együtt
+groupadd info                      # csoport létrehozása (Debianon: addgroup)
+gpasswd -a anna info               # tag hozzáadása a csoporthoz
+gpasswd -d anna info               # tag eltávolítása
+getent passwd anna                 # anna sora a passwd adatbázisból
+id anna                            # UID, GID és csoportok
+chfn -f "Kiss Anna" anna           # teljes név módosítása`],
+          ['table', ['useradd kapcsoló', 'Jelentése'], [
+            ['`-m`', 'létrehozza a saját könyvtárat'],
+            ['`-d /home/x`', 'a saját könyvtár helye'],
+            ['`-s /bin/bash`', 'a shell'],
+            ['`-g csoport`', 'az elsődleges csoport'],
+            ['`-G a,b`', 'további csoportok'],
+            ['`-c "Név"`', 'megjegyzés, teljes név'],
+            ['`-u 1500`', 'a UID']
+          ]],
+          ['key', 'Az új csoporttagság csak az **újbóli bejelentkezés** után érvényes.']
+        ]
+      },
+      {
+        cim: 'Jelszólejárat és zárolás',
+        blokkok: [
+          ['table', ['Parancs', 'Mit csinál'], [
+            ['`chage -l anna`', 'kiírja a lejárati beállításokat'],
+            ['`chage -M 90 anna`', 'a jelszó legfeljebb 90 napig érvényes'],
+            ['`chage -m 1 anna`', 'legalább 1 napig nem cserélheti újra'],
+            ['`chage -W 7 anna`', '7 nappal a lejárat előtt figyelmeztet'],
+            ['`chage -I 10 anna`', 'a lejárat után 10 nappal zárol'],
+            ['`chage -E 2027-06-30 anna`', 'ezen a napon lejár a fiók'],
+            ['`passwd -l anna` / `-u`', 'zárolja / feloldja a jelszót'],
+            ['`passwd -e anna`', 'azonnal lejáratja: következő belépéskor cserélni kell'],
+            ['`passwd -d anna`', 'törli a jelszót'],
+            ['`passwd -S anna`', 'a jelszó állapota röviden']
+          ]],
+          ['p', 'A jelszó zárolása az SSH-kulcsos belépést nem tiltja. Teljes kitiltáshoz a fiókot is le kell járatni: `usermod -L -e 1970-01-02 anna`.']
+        ]
+      },
+      {
+        cim: 'Felhasználóváltás',
+        blokkok: [
+          ['table', ['Parancs', 'Mit csinál', 'Kinek a jelszavát kéri'], [
+            ['`su anna`', 'anna lesz a felhasználó, a környezet marad', 'annáét (rootként semmit)'],
+            ['`su - anna`', 'anna teljes bejelentkezési környezetét adja (saját könyvtár, változók)', 'annáét'],
+            ['`sudo parancs`', 'egyetlen parancsot futtat rootként', 'a sajátodat (ha a sudo csoport tagja vagy)'],
+            ['`sg info`', 'az info csoport jogaival indít shellt', '–']
+          ]]
+        ]
+      },
+      {
+        cim: 'Fájljogosultságok',
+        blokkok: [
+          ['p', 'Minden fájlnak van **tulajdonosa** (u), **csoportja** (g), és vannak a **többiek** (o). Mindhárom kaphat **olvasási (r)**, **írási (w)** és **futtatási (x)** jogot.'],
+          ['table', ['Jog', 'Fájlon', 'Könyvtáron', 'Érték'], [
+            ['r', 'olvashatja', 'listázhatja a tartalmát', '4'],
+            ['w', 'módosíthatja', 'létrehozhat és törölhet benne fájlt', '2'],
+            ['x', 'futtathatja', 'beléphet (`cd`)', '1']
+          ]],
+          ['p', 'A számot csoportonként összeadjuk: `rwx` = 4+2+1 = 7, `r-x` = 5, `r--` = 4. Így `rwxr-xr-x` = **755**, `rw-r--r--` = **644**, `rwxr-x---` = **750**.'],
+          ['code', 'Linux terminál', `chmod 755 szkript.sh        # rwxr-xr-x
+chmod u+x szkript.sh        # a tulajdonos kap futtatási jogot
+chmod go-w jelentes.txt     # a csoport és a többiek elveszítik az írást
+chown anna:info jelentes.txt  # tulajdonos és csoport egyszerre
+ls -l jelentes.txt          # ellenőrzés`],
+          ['key', 'Egy könyvtárba belépni és a tartalmát listázni **r és x** joggal lehet.']
+        ]
+      },
+      {
+        cim: 'Elfelejtett root jelszó',
+        blokkok: [
+          ['p', 'Ha fizikailag hozzáférsz a géphez, a root jelszó visszaállítható. Éppen ezért kell a szervereket fizikailag is védeni, és a GRUB menüt jelszóval zárni.'],
+          ['ol', [
+            'A GRUB menüben állj a rendszerre, és nyomd meg az `e` billentyűt.',
+            'A `linux` kezdetű sor végére írd be: `init=/bin/bash`, majd indíts Ctrl+X-szel.',
+            'Shellt kapsz jelszó nélkül, de a gyökér csak olvasható: `mount -o remount,rw /`.',
+            'Adj új jelszót: `passwd`.',
+            'Írd ki a lemezre a változást (`sync`), csatold vissza csak olvashatóra (`mount -o remount,ro /`), és indítsd újra a gépet.'
+          ]]
         ]
       }
     ]
