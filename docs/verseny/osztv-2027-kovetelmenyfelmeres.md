@@ -441,6 +441,20 @@ Sorrendjük az ütemtervet követi: amit a tanuló az adott héten használna, a
 Minden lépés külön ágon és külön PR-ben készül, Playwright- és egységtesztekkel. A `main` ágra csak
 jóváhagyás után kerül.
 
+**Állapot (2026-12-10):** az 1. lépés elkészült. Mivel a szimulációhoz mind a négy részből kell
+kérdés, a 2–4. lépésből is bekerült egy induló készlet. Jelenleg 226 kérdés van: 99 átvett és
+127 új.
+
+| Rész | Kérdés | Cél |
+|---|---:|---:|
+| I. Alapismeretek | 69 | ~90 |
+| II. Hálózatok | 80 | ~130 |
+| III. Hálózati OS (Windows Server 21, Linux 15, virtualizáció 8) | 44 | ~120 |
+| IV. Felhő | 33 | ~70 |
+
+Még hátravan: a párosításos és a kiegészítős feladattípus, a szakmai angol, a gyakorló
+linuxos kérdéseinek bekötése, és a kérdésbank bővítése a célszámokig.
+
 ---
 
 ## 11. Nyitott kérdések
