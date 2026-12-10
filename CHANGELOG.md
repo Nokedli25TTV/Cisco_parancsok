@@ -13,6 +13,28 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
 ## [Kiadatlan]
 
 ### Új
+- **Kezdőlap 2.0 – tanulási irányítópult.** A „Mit gyakorolsz ma?” helyén:
+  - **köszöntés** a mai dátummal és a héttel (belépve a keresztneveddel), alatta a csengetési
+    rend szerinti állapot („3. óra · még 12 perc”, „Szünet · 4. óra 6 perc múlva”) és a
+    legközelebbi visszaszámláló (a közösek és a sajátjaid közül);
+  - **a saját eredményeid**, csak ha vannak: kvíz-pontosság, esedékes tanulókártyák, legutóbbi
+    próbavizsga. Adat nélkül nincs szám, csak egy rövid útmutatás. A fő gomb mindig a
+    legfontosabb következő lépéshez visz: félbehagyott próbaverseny, esedékes kártyák, gyakorlás;
+  - **kiemelt versenyfelkészítő** kártya: a feladatsoronkénti eredmény (csak a már gyakorolt
+    részeké), a legutóbbi próbaverseny, a félbehagyott próbaverseny folytatása, és közvetlen
+    linkek (Próbaverseny, Témák, Számolás);
+  - **négy egyforma modulkártya** (Cisco parancstár, Linux parancstár, Jegyzetek, Gyakorló)
+    színes borítórajzzal, **gyors gyakorlás** (Kvíz, Terminál, Alhálózat, Tanulókártyák,
+    Próbavizsga) és külön **Osztály** szakasz (Osztályoldal, Naptár, Órarend).
+- **Lebegő alsó navigációs sáv telefonon** (minden lapon, a parancstárakon is): Kezdőlap,
+  Tanulás, Verseny, Osztály, Több. A kiemelés animálva csúszik az aktív elemre; a Tanulás és a
+  Több alulról felnyíló panelt nyit (Több: Naptár, Órarend, Belépés, téma váltása, letöltés).
+  Bezárás: X, a háttérre koppintás vagy Esc; a fókusz a panelben marad, utána visszatér.
+  iPhone-on figyel a kijelző alsó sávjára (safe area), fekvő telefonon alacsonyabb, gépelés
+  közben lecsúszik.
+- **Finom mozgás:** a kártyák belépő animációja, emelkedés és lenyomás-visszajelzés, rövid
+  átúszás a lapok között (Chrome, Edge, Safari 18+). Csökkentett mozgás beállításnál mindez
+  kikapcsol.
 - **Versenyfelkészítő** (`verseny/`, menüben: Verseny) az OSZTV „Infokommunikációs
   hálózatépítő és üzemeltető” írásbeli fordulójára, a valódi formátumban: négy feladatsor
   (Információtechnológiai alapok, Hálózati ismeretek I., Távközlés-elektronikai alapok,
@@ -32,6 +54,11 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
   - 191 saját kérdés (nem a hivatalos feladatlapokból), statisztika a gyenge témákról.
 - **Automatikus tesztek** (`tesztek/`, `node --test tesztek/*.test.js`): a versenykérdések
   szerkezete és pontozhatósága, a számolós generátorok kimenete.
+
+### Változott
+- **Fejléc:** a tartalommal egy szélességű (1200 px), jobb szélén a belépett tag monogramja és
+  keresztneve, egyébként „Belépés”. Telefonon a fejlécben már csak a márka, a fiók és a
+  témaváltó van, a menü az alsó sávba került.
 
 ### Javítva
 - **Gyakorló:** a válasz utáni visszajelzés címe („Helyes!”, „Nem jó …”) most már valóban zöld,

@@ -9,6 +9,7 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 
 | Modul | Hol | Mit tud |
 |---|---|---|
+| Kezdőlap | `index.html` | tanulási irányítópult: köszöntés, mai óra, legközelebbi visszaszámláló, a saját eredményeid, kiemelt versenyfelkészítő, modulok |
 | Cisco parancstár | `parancstar/` | 75 kártya, keresés, magyarázatok, másolás, alhálózat-kalkulátor |
 | Linux parancstár | `linux/` | 60 kártya, jogosultság-jelzés, saját adatok behelyettesítése, chmod-kalkulátor |
 | Jegyzetek | `jegyzetek/` | tantárgyankénti vázlatok, a végükön kvíz az adott témából |
@@ -26,6 +27,21 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
   belépős részekhez internet kell.
 * **Helyben, fejlesztéshez:** a repó gyökerében `python3 -m http.server 8000`, majd
   `http://localhost:8000/`. Build lépés és telepítendő függőség nincs.
+
+## Kezdőlap és navigáció
+
+* **Asztali gépen** a menü a fejlécben van, a kezdőlap irányítópult: köszöntés a mai dátummal,
+  a csengetési rend szerinti állapot („3. óra · még 12 perc”), a legközelebbi visszaszámláló,
+  a saját eredményeid, a kiemelt versenyfelkészítő, a négy tanulási modul, gyors gyakorlás és
+  az osztály-oldalak.
+* **Telefonon** (és fekvő telefonon) a menü egy lebegő alsó sávba kerül: Kezdőlap, Tanulás,
+  Verseny, Osztály, Több. A Tanulás és a Több alulról felnyíló panelt nyit. A sáv minden lapon
+  ott van, a parancstárakon is.
+* **Csak valódi adat:** a kezdőlap a böngészőben mentett eredményeket mutatja (gyakorló,
+  tanulókártyák, versenyfelkészítő), és csak akkor, ha vannak. Kitalált statisztika nincs.
+* Képernyőképek: [`docs/kepek/kezdolap-2/`](docs/kepek/kezdolap-2/).
+
+![Kezdőlap asztali gépen](docs/kepek/kezdolap-2/asztali-sotet.jpg)
 
 ## Tartalom szerkesztése
 
@@ -63,8 +79,11 @@ bele: ezek a belépés mögött, az adatbázisban vannak.
 
 ## Felépítés
 
-* `kozos/`: közös fejléc és menü (`hub.js`), tervrendszer (`tema.css`, `hub.css`), adatbázis-kapcsolat
-  (`fiok.js`), külső könyvtárak (`vendor/`)
+* `kozos/`: közös fejléc, menü és telefonos alsó sáv (`hub.js`), tervrendszer (`tema.css`,
+  `hub.css`), az alsó sáv és a lapváltás stílusa (`navsav.css`), a kezdőlap (`kezdolap.css`,
+  `kezdolap.js`), adatbázis-kapcsolat (`fiok.js`), külső könyvtárak (`vendor/`)
+* Új menüpont: egy sor a `hub.js` `MENU` listájába (fejléc); ha telefonon is kell, a `ALSO`
+  lista megfelelő paneljébe is (`panel: […]`), a rövid leírása pedig a `LEIRAS`-ba.
 * A parancstár motorja (`parancstar/app.js`) a Cisco- és a Linux-oldalt is kiszolgálja.
 * `tesztek/`: automatikus tesztek a Node beépített tesztfuttatójával (lásd lent).
 * Részletes térkép: [architektúra](docs/audit/01-architektura.md).
