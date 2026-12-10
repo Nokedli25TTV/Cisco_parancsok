@@ -242,6 +242,24 @@ const RSZ_TIPUSOS = [
       ['Node (csomópont)', 'A fürt egy gépe, ezen futnak a podok']
     ],
     m: 'A podok jönnek-mennek, új IP-címet kapnak, ezért kell eléjük Service. A fürtöt a `kubectl` paranccsal kezeljük.' },
+  { id: 'par-026', t: 'halo-wifi', tipus: 'par', q: 'Párosítsd a Wi-Fi-generáció nevét az IEEE-szabvánnyal! Egy szabványnak nincs párja.',
+    parok: [
+      ['Wi-Fi 4', '802.11n'],
+      ['Wi-Fi 5', '802.11ac'],
+      ['Wi-Fi 6', '802.11ax'],
+      ['Wi-Fi 7', '802.11be']
+    ],
+    tobblet: ['802.11g'],
+    m: 'A számozott neveket a Wi-Fi Alliance 2018-ban vezette be. A Wi-Fi 6E ugyanaz a 802.11ax, csak a 6 GHz-es sávot is használja. A régebbi 802.11b és 802.11g csak 2,4 GHz-en működik.' },
+  { id: 'par-027', t: 'halo-men', tipus: 'par', q: 'Párosítsd a syslog-szint számát a nevével! Egy névnek nincs párja.',
+    parok: [
+      ['0', 'Emergencies'],
+      ['3', 'Errors'],
+      ['4', 'Warnings'],
+      ['6', 'Informational']
+    ],
+    tobblet: ['Debugging'],
+    m: 'A teljes sor: 0 emergencies, 1 alerts, 2 critical, 3 errors, 4 warnings, 5 notifications, 6 informational, 7 debugging. A debugging a 7-es, a legkevésbé súlyos szint, ezért itt nincs párja.' },
 
   /* =====================================================================
    * KIEGÉSZÍTÉS
@@ -324,6 +342,21 @@ const RSZ_TIPUSOS = [
   { id: 'kie-026', t: 'halo-bizt', tipus: 'kieg', q: 'Melyik Cisco IOS interfészparancs kapcsolja be a port-securityt egy access módú porton? A teljes parancsot írd.',
     be: ['switchport port-security'],
     m: 'További beállítások: `switchport port-security maximum 2`, `switchport port-security mac-address sticky`, `switchport port-security violation restrict`. Az alapértelmezett megsértési mód a shutdown.' },
+  { id: 'kie-027', t: 'halo-men', tipus: 'kieg', q: 'Írd be azt a globális konfigurációs parancsot, amellyel a router a naplóüzeneteit a 10.0.0.50 című syslog-szerverre küldi!',
+    be: ['logging host 10.0.0.50', 'logging 10.0.0.50'],
+    m: 'Hogy mely szintek jussanak el a szerverre, a `logging trap` adja meg (például a `logging trap warnings` a 0–4. szintet). A syslog az 514-es UDP-portot használja.' },
+  { id: 'kie-028', t: 'halo-men', tipus: 'kieg', q: 'Melyik paranccsal listázod egy Cisco eszközön a CDP-vel felderített közvetlen szomszédokat?',
+    be: ['show cdp neighbors', 'show cdp neighbor', 'show cdp nei', 'sh cdp neighbors', 'sh cdp neighbor', 'sh cdp nei', 'sh cdp ne'],
+    m: 'A részletes változat (`show cdp neighbors detail`) a szomszéd IP-címét és szoftververzióját is mutatja. Az LLDP megfelelője: `show lldp neighbors`.' },
+  { id: 'kie-029', t: 'halo-wifi', tipus: 'kieg', q: 'Melyik IEEE-szabványcsalád írja le a vezeték nélküli helyi hálózatokat (Wi-Fi)? A számát írd, például 802.3.',
+    be: ['802.11', 'IEEE 802.11'],
+    m: 'A 802.3 az Ethernet, a 802.1Q a VLAN-címkézés, a 802.1X a port alapú hitelesítés. A Wi-Fi-változatok betűt kapnak: 802.11n (Wi-Fi 4), 802.11ac (Wi-Fi 5), 802.11ax (Wi-Fi 6).' },
+  { id: 'kie-030', t: 'halo-szolg', tipus: 'kieg', q: 'Melyik paranccsal nézed meg a routeren az éppen érvényes NAT-fordításokat?',
+    be: ['show ip nat translations', 'show ip nat translation', 'show ip nat trans', 'show ip nat tr', 'sh ip nat translations', 'sh ip nat translation', 'sh ip nat trans', 'sh ip nat tr'],
+    m: 'Minden sorban látszik a belső helyi, a belső globális, a külső helyi és a külső globális cím, PAT-nál a portszámokkal együtt. A dinamikus bejegyzések törlése: `clear ip nat translation *`.' },
+  { id: 'kie-031', t: 'halo-eszk', tipus: 'kieg', q: 'Melyik globális konfigurációs paranccsal generálsz RSA-kulcspárt az SSH-hoz? A kulcsméretet nem kell beírnod.',
+    be: ['crypto key generate rsa'],
+    m: 'A router ezután rákérdez a kulcs méretére: legalább 1024 bitet adj meg. Előtte kell a `hostname` és az `ip domain-name`, különben a parancs hibát ad.' },
 
   /* =====================================================================
    * SZAKMAI ANGOL
