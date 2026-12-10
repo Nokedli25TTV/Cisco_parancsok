@@ -14,7 +14,7 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 | Linux parancstár | `linux/` | 60 kártya, jogosultság-jelzés, saját adatok behelyettesítése, chmod-kalkulátor |
 | Jegyzetek | `jegyzetek/` | tantárgyankénti vázlatok, a végükön kvíz az adott témából |
 | Gyakorló | `gyakorlo/` | kvíz és próbavizsga (szabadon választható témák és kérdésszám), IOS-terminál, alhálózat-számítás, tanulókártyák (Leitner) |
-| Versenyfelkészítő | `verseny/` | OSZTV írásbeli, két szakmához. **Rendszerüzemeltető** (alapértelmezett): 60 kérdés, 60 perc, 120 pont, négy részben (alapismeretek, hálózatok, Windows Server és Linux, felhő). **Infokommunikációs:** 4 × 20 kérdés, 4 × 30 perc. Mindkettőhöz témagyakorlás és végtelen számolós feladat |
+| Versenyfelkészítő | `verseny/` | OSZTV írásbeli, két szakmához. **Rendszerüzemeltető** (alapértelmezett): 60 kérdés, 60 perc, 120 pont, négy részben (alapismeretek, hálózatok, Windows Server és Linux, felhő). **Infokommunikációs:** 4 × 20 kérdés, 4 × 30 perc. Mindkettőhöz témagyakorlás és végtelen számolós feladat. A rendszerüzemeltetőnél párosítás, kiegészítés és szakmai angol is, külön gyakorolhatóan |
 | Osztály | `osztaly/` | most hányadik óra, csengetési rend, visszaszámlálók, belépve hirdetések és mai órák |
 | Naptár, Órarend | `naptar/`, `orarend/` | belépés és jóváhagyás után, élő frissítéssel |
 | Fiók | `belepes/` | regisztráció, belépés, profil; adminnak tagkezelés és adatimport |
@@ -72,10 +72,16 @@ Minden adatfájl elején ott a formátum leírása.
 | Kvízkérdés, amely a Gyakorlóban és a Versenyben is megjelenik (órai anyagok, Windows Server, virtualizáció, felhő) | `kozos/tananyag-kerdesek.js` |
 | Versenykérdés, infokommunikációs (több helyes válasszal is) | `verseny/feladatok.js` |
 | Versenykérdés, rendszerüzemeltető (és a közös kérdések átvétele) | `verseny/feladatok-rsz.js` |
+| Párosítás, kiegészítés és szakmai angol (rendszerüzemeltető) | `verseny/feladatok-rsz-tipusok.js` |
 | Számolós versenyfeladat (új számokkal minden alkalommal) | `verseny/generatorok.js` |
 | Csengetési rend, közös visszaszámlálók | `kozos/adatok.js` |
 
 A ` // ` magyarázattal ellátott parancssorokból a gyakorló automatikusan tanulókártyát készít.
+
+A kiegészítős feladat válaszát a gép kis- és nagybetűtől, ékezettől, felesleges szóköztől és a
+záró ponttól függetlenül veti össze az elfogadott alakokkal (`be: [...]`). Ide minden
+elfogadható változatot fel kell sorolni (pl. `copy running-config startup-config`, `wr`). A
+pontozás és az összevetés a `verseny/ertekeles.js`-ben van.
 
 A versenykérdések saját feladatok a verseny témaköreiből; hivatalos feladatlapot ne másolj be,
 mert a repó nyilvános.
@@ -111,8 +117,8 @@ bele: ezek a belépés mögött, az adatbázisban vannak.
 * Minden érdemi változás bekerül a [`CHANGELOG.md`](CHANGELOG.md)-be; a verziók címkék (`v0.9.0` …).
 * **Tesztek:** `node --test tesztek/*.test.js` (Node 18 vagy újabb, telepítés nélkül). Ellenőrzik a
   versenykérdések szerkezetét és pontozhatóságát (mindkét szakmáét, azt is, hogy a rendszerüzemeltetői
-  próba minden részéhez elég kérdés van), a közös kérdésbankot és a bekötéseit (Gyakorló, Verseny,
-  jegyzetek), és minden számolós generátort 400-szor lefuttatnak (négy különböző, értelmes válasz,
+  próba minden részéhez elég kérdés van), a párosítós és kiegészítős feladatokat és a pontozásukat,
+  a közös kérdésbankot és a bekötéseit (Gyakorló, Verseny, jegyzetek), és minden számolós generátort 400-szor lefuttatnak (négy különböző, értelmes válasz,
   ép ábra). Kérdés, jegyzet vagy generátor szerkesztése után futtasd le.
 * Ütemterv: [technikai fejlesztési terv](docs/audit/05-fejlesztesi-terv.md). A következő lépés
   az automatikus tesztháló (1.1).

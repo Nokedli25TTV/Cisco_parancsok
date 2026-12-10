@@ -16,6 +16,9 @@
  * A feladatok SAJÁT kérdések: a verseny témáit és formáját követik, de nem a
  * hivatalos feladatlapok szövegét.
  *
+ * A párosítások, a kiegészítések és a szakmai angol kérdések a
+ * feladatok-rsz-tipusok.js-ben vannak (RSZ_TIPUSOS); azt ELŐBB kell betölteni.
+ *
  * RSZ_RESZEK:  { id, rom, nev, db }  – db: ennyi kérdés kerül a teljes próbába
  * RSZ_TEMAK:   { id: '<rész>-…', resz, nev }
  * RSZ_ATVETEL: az infokommunikációs bankból átvett témák → rendszerüzemeltetői téma
@@ -534,11 +537,13 @@ const RSZ_SAJAT = [
     m: 'A közös fióknál nem követhető, ki mit csinált, és egy kilépő munkatárs után mindenkinek jelszót kell cserélnie. Az adatbázist privát hálózatból vagy szűrt címekről szabad csak elérni.' }
 ];
 
-/* Összeállítás: saját kérdések + a tananyagokból írt közös kérdések +
- * az infokommunikációs bankból átvett kérdések, mind az új témákkal */
+/* Összeállítás: saját kérdések + párosítás, kiegészítés, szakmai angol +
+ * a tananyagokból írt közös kérdések + az infokommunikációs bankból átvett
+ * kérdések, mind az új témákkal */
 const RSZ_TANANYAG_TEMA = new Map(TANANYAG_TEMAK.map((t) => [t.id, t.rsz]));
 const RSZ_KERDESEK = [
   ...RSZ_SAJAT,
+  ...RSZ_TIPUSOS,
   ...TANANYAG_KERDESEK.map((k) => ({ ...k, t: RSZ_TANANYAG_TEMA.get(k.t) })),
   ...VERSENY_KERDESEK
     .filter((k) => (RSZ_ATVETEL[k.t] && !RSZ_KIHAGY.includes(k.id)) || RSZ_EGYENKENT[k.id])

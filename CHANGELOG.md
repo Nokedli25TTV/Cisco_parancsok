@@ -13,6 +13,26 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
 ## [Kiadatlan]
 
 ### Új
+- **Új feladattípusok a Versenyben (rendszerüzemeltető):** párosítás és kiegészítés, saját
+  feladatokkal:
+  - **párosítás:** a bal oldali elemekhez legördülő listából kell kiválasztani a jobb oldali
+    párt (betűjellel), néhol egy felesleges elemmel. Pontot csak a hibátlan párosítás ér,
+    gyakorlásnál a jó párok száma is látszik;
+  - **kiegészítés:** a parancsot vagy értéket be kell gépelni. A gép kis- és nagybetűtől,
+    ékezettől, felesleges szóköztől és záró ponttól függetlenül veti össze több elfogadott
+    alakkal (pl. `copy running-config startup-config`, `write memory`, `wr`);
+  - **szakmai angol** külön címkével: angol hibaüzenetek és szakszavak értelmezése (16
+    feleletválasztós), angol–magyar és rövidítés-párosítás (7), rövidítések kifejtése (7);
+  - összesen **81 új feladat:** 25 párosítás, 26 kiegészítés és 30 szakmai angol, mind a négy
+    részben (alapismeretek +21, hálózatok +27, hálózati OS +22, felhő +11). A rendszerüzemeltető
+    bankja így 569 kérdés;
+  - a próbaverseny is húz belőlük. A kitöltés újratöltés után is megmarad, beadáskor a gép
+    figyelmeztet a hiányos párosításra, és az átnézés típusonként mutatja a helyes megoldást;
+  - **Témagyakorlás:** új „Feladattípus” szűrő (feleletválasztás, párosítás, kiegészítés) és
+    „Csak szakmai angol” kapcsoló. A menüben új „Feladattípusok” sor indít egy-egy 10 kérdéses
+    gyakorlást az összes témából (`#tema=par`, `#tema=kieg`, `#tema=angol`);
+  - a pontozás külön modulba került (`verseny/ertekeles.js`), **10 új egységteszttel**
+    (azonosítók, szerkezet, elfogadott válaszok, a pontozás minden típusra).
 - **Windows Server, virtualizáció és felhő** a közös kérdésbankban és a jegyzetekben, saját
   megfogalmazásban, általános szakmai tudásból (nem hivatalos feladatlapokból):
   - **99 új kvízkérdés** rövid magyarázattal, 8 új gyakorlótémában, két új tárgycsoportban.
