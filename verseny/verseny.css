@@ -208,3 +208,34 @@
 
 /* Hosszú, több sorba törő választó chipek (feladatsor neve) */
 #tipus .chip { text-align: left; }
+
+/* ---------- Szakmaváltó és a verseny napja ---------- */
+.vz-szakma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin: 0 0 22px;
+}
+.vz-nap {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 14px;
+}
+.vz-nap strong { color: var(--fg); font-weight: 600; }
+.vz-nap .badge { margin-left: 6px; }
+
+/* Eredmény: a 60%-os felmentési határ */
+.vz-hatar {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-left: 3px solid var(--t-bad);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in oklch, var(--t-bad) 9%, transparent);
+  font-size: 14px;
+}
+.vz-hatar[data-ok] {
+  border-left-color: var(--t-ok);
+  background: color-mix(in oklch, var(--t-ok) 10%, transparent);
+}

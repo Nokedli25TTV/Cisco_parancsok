@@ -13,6 +13,35 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
 ## [Kiadatlan]
 
 ### Új
+- **Jegyzetek és kérdések az órai anyagokból** (Linux-diák, Cisco-fejezetek, Cisco-jegyzet),
+  saját megfogalmazásban:
+  - **10 új jegyzet:** EIGRP · STP és EtherChannel · WAN-technológiák · Soros vonal és PPP ·
+    ACL-ek és tűzfalak (ZPF-fel) · Linux 4. A Linux fájljai · 5. Disztribúciók ·
+    6. Rendszerindulás és felületek · 7. Shell, folyamatok, szövegkezelés ·
+    8. Felhasználók és jogosultságok. Mindegyik végén „Gyakorold kvízzel” gomb;
+  - **163 kvízkérdés** rövid magyarázattal, 10 új gyakorlótémában. Ugyanezek a kérdések a
+    Versenyben is megjelennek a rendszerüzemeltető témái között (Hálózatok +82, Hálózati OS +81),
+    így ott most 389 kérdés van;
+  - **21 új terminálfeladat** (EIGRP, PPP és CHAP, zóna alapú tűzfal) és **28 új tanulókártya**
+    két új pakliban (Linux könyvtárak és fájlok; EIGRP, PPP, tűzfal).
+- **Versenyfelkészítő a rendszerüzemeltető szakmához** (Informatikai rendszer- és
+  alkalmazás-üzemeltető technikus, 5 0612 12 02), ez lett az alapértelmezett. A 2026/27-es
+  szabályzat tervezete és a 2023–2026-os feladatsorok alapján
+  ([követelményfelmérés](docs/verseny/osztv-2027-kovetelmenyfelmeres.md)):
+  - **próbaverseny:** egy feladatsor négy részben (I. Alapismeretek 16, II. Hálózatok 24,
+    III. Hálózati operációs rendszerek 12, IV. Felhőszolgáltatások 8 kérdés), 60 perc, 120 pont,
+    folyamatos számozással; vagy egy rész külön, 20 kérdés 20 perc alatt;
+  - **pontozás:** minden kérdés 2 pont, és csak a hibátlan megoldás ér pontot (a 2025-ös és
+    2026-os feladatlapok szabálya). Az eredménynél látszik, megvan-e a 60% (72 pont), a
+    vizsgafelmentés határa;
+  - **226 kérdés:** 127 új (Windows Server és Active Directory, Linux-üzemeltetés,
+    virtualizáció, Azure és AWS, felhős üzemeltetés és DevOps, valamint STP, EtherChannel, ACL,
+    NAT, HSRP, VPN, hálózatfelügyelet, Wi-Fi, programozás, web, SQL, Git, biztonság) és 99 az
+    infokommunikációs bank informatikai és hálózati kérdései közül; 6 számolós feladattípus
+    (alhálózat, maszk, számrendszer, átviteli idő, teljes szövevényes hálózat, teljesítmény);
+  - a menüben a verseny napja (2027. január 18., hétfő, 10:00) és a hátralévő napok.
+- **Szakmaváltó** a Verseny oldalon. Az infokommunikációs változat változatlanul megmaradt; a két
+  szakma eredményei külön tárolódnak, a félbehagyott próbaverseny a saját szakmájában folytatódik.
 - **Kezdőlap 2.0 – tanulási irányítópult.** A „Mit gyakorolsz ma?” helyén:
   - **köszöntés** a mai dátummal és a héttel (belépve a keresztneveddel), alatta a csengetési
     rend szerinti állapot („3. óra · még 12 perc”, „Szünet · 4. óra 6 perc múlva”) és a
@@ -56,6 +85,12 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
   szerkezete és pontozhatósága, a számolós generátorok kimenete.
 
 ### Változott
+- A Gyakorlóban a kérdésekben és a válaszokban is kódként és félkövéren jelenik meg a jelölt
+  szöveg (eddig csak a magyarázatban).
+- A Verseny rendszerüzemeltető témáinak neve követi a bővülést: „Forgalomirányítás, OSPF, EIGRP”,
+  „ACL, tűzfal, port-security”, „Redundancia, WAN, PPP, VPN”.
+- **Kezdőlap:** a kiemelt versenyfelkészítő kártya a kiválasztott szakma formáját, részeit és
+  eredményeit mutatja (alapból: 60 kérdés · 60 perc · 120 pont).
 - **Fejléc:** a tartalommal egy szélességű (1200 px), jobb szélén a belépett tag monogramja és
   keresztneve, egyébként „Belépés”. Telefonon a fejlécben már csak a márka, a fiók és a
   témaváltó van, a menü az alsó sávba került.

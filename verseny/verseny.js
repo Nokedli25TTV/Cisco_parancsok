@@ -2,8 +2,11 @@
 
 /* =========================================================================
  * Verseny – verseny.js
- * Felkészítő az OSZTV „Infokommunikációs hálózatépítő és üzemeltető”
- * írásbeli fordulójára.
+ * Felkészítő az OSZTV írásbeli fordulójára, két szakmához:
+ *   – Informatikai rendszer- és alkalmazás-üzemeltető technikus (5 0612 12 02),
+ *     alapértelmezett: egy feladatsor, 60 kérdés, 60 perc, 120 pont
+ *   – Infokommunikációs hálózatépítő és -üzemeltető technikus (5 0612 12 01):
+ *     négy feladatsor, 4 × 30 perc, 200 pont
  *
  * 1. Segédek, tárolás
  * 2. Kérdések egységes alakra hozása, pontozás, feladatsor összeállítása
@@ -13,34 +16,90 @@
  * 6. Gyakorlás (témakör és számolás, azonnali visszajelzéssel)
  * 7. Útvonal (hash)
  *
- * Tartalom: feladatok.js (kérdésbank) és generatorok.js (számolós feladatok).
- * Haladás: a böngésző tárhelyén (csak ezen az eszközön).
+ * Tartalom: feladatok.js és generatorok.js (infokommunikációs bank és
+ * számolós feladatok), feladatok-rsz.js (rendszerüzemeltető; a közös
+ * kérdéseket az előbbiekből veszi át).
+ * Haladás: a böngésző tárhelyén (csak ezen az eszközön), szakmánként külön.
  * ========================================================================= */
 
 /* =========================================================================
- * 1. SEGÉDEK, TÁROLÁS
+ * 1. SEGÉDEK, SZAKMÁK, TÁROLÁS
  * ========================================================================= */
 const { esc, rich, store, shuffle, dayKey } = Hub;
 const main = document.getElementById('main');
 
-const STAT_KEY = 'hub-verseny';        // { temak: { id: { ok, ossz } }, vizsgak: [{ d, tipus, pont, max, perc }] }
-const FUTO_KEY = 'hub-verseny-futo';   // a félbehagyott próbaverseny teljes állapota
+const FUTO_KEY = 'hub-verseny-futo';      // a félbehagyott próbaverseny teljes állapota (szakmával)
+const SZAKMA_KEY = 'hub-verseny-szakma';  // a kiválasztott szakma id-je
 
-const RESZ = new Map(VERSENY_RESZEK.map((r) => [r.id, r]));
-const TEMA = new Map(VERSENY_TEMAK.map((t) => [t.id, t]));
-const TEMA_SORREND = new Map(VERSENY_TEMAK.map((t, i) => [t.id, i]));
-const GENERATOROK = Szamolo.GENERATOROK;
+/* Szakmánként: tartalom, tárolási kulcs és a próbaverseny formája.
+ * statKey: { temak: { id: { ok, ossz } }, vizsgak: [{ d, tipus, pont, max, perc }] }
+ *
+ * forma 'reszenkent' (infokom): minden rész külön feladatsor, saját idővel
+ *   (r.perc), 15 kétpontos + 5 négypontos kérdés; a jelölés arányos pontot ér.
+ * forma 'egyben' (rsz): egy feladatsor, benne a részek r.db kérdéssel, közös
+ *   idő (teljesPerc); egy rész külön is írható (reszKerdes kérdés, ugyanennyi
+ *   perc). Minden kérdés 2 pont, és csak a hibátlan megoldás ér pontot. */
+const SZAKMAK = [
+  {
+    id: 'rsz', kod: '5 0612 12 02', rovid: 'Rendszerüzemeltető',
+    nev: 'Informatikai rendszer- és alkalmazás-üzemeltető technikus',
+    datum: '2027-01-18', kezdes: '10:00',
+    statKey: 'hub-verseny-rsz',
+    reszek: RSZ_RESZEK, temak: RSZ_TEMAK, kerdesek: RSZ_KERDESEK, generatorok: RSZ_GENERATOROK,
+    forma: 'egyben', teljesPerc: 60, reszKerdes: 20,
+    genMax: { alap: 2, halo: 3 },
+    mindentVagySemmit: true,
+    egyseg: 'rész',
+    leiras: 'Egy feladatsor négy részben: 60 kérdés, 60 perc, 120 pont.',
+    mod: {
+      verseny: 'Az előválogató időre: 60 kérdés négy részben, 60 perc, 120 pont. Vagy csak egy rész: 20 kérdés, 20 perc.',
+      szamolas: 'Végtelen számolós feladat levezetéssel: alhálózat, maszk, számrendszer, átviteli idő, teljesítmény.'
+    }
+  },
+  {
+    id: 'infokom', kod: '5 0612 12 01', rovid: 'Infokommunikációs',
+    nev: 'Infokommunikációs hálózatépítő és -üzemeltető technikus',
+    datum: '2027-01-06', kezdes: '10:00',
+    statKey: 'hub-verseny',
+    reszek: VERSENY_RESZEK, temak: VERSENY_TEMAK, kerdesek: VERSENY_KERDESEK, generatorok: Szamolo.GENERATOROK,
+    forma: 'reszenkent',
+    genMax: { it: 2, halo: 3, elek: 8, tavk: 6 },
+    mindentVagySemmit: false,
+    egyseg: 'feladatsor',
+    leiras: 'Négy feladatsor, 4 × 30 perc, 200 pont.',
+    mod: {
+      verseny: 'Az írásbeli időre: négy feladatsor, 80 kérdés, 120 perc, 200 pont. Vagy csak egy feladatsor 30 perc alatt.',
+      szamolas: 'Végtelen számolós feladat ábrával és levezetéssel: ellenállások, dB, váltakozó áram, optika, moduláció.'
+    }
+  }
+];
+const SZAKMA = new Map(SZAKMAK.map((s) => [s.id, s]));
 
-/* Egy feladatsor: 15 kétpontos és 5 négypontos kérdés = 50 pont, 30 perc.
- * A kétpontosak egy része számolós (generált); részenként legfeljebb ennyi. */
+/* Az aktuális szakma adatai: szakmaBeallit() tölti fel őket */
+let SZ, RESZEK, TEMAK, KERDESEK, GENERATOROK, RESZ, TEMA, TEMA_SORREND, STAT_KEY;
+
+function szakmaBeallit(id, ment) {
+  SZ = SZAKMA.get(id) || SZAKMAK[0];
+  RESZEK = SZ.reszek;
+  TEMAK = SZ.temak;
+  KERDESEK = SZ.kerdesek;
+  GENERATOROK = SZ.generatorok;
+  RESZ = new Map(RESZEK.map((r) => [r.id, r]));
+  TEMA = new Map(TEMAK.map((t) => [t.id, t]));
+  TEMA_SORREND = new Map(TEMAK.map((t, i) => [t.id, i]));
+  STAT_KEY = SZ.statKey;
+  if (ment) store.set(SZAKMA_KEY, SZ.id);
+}
+szakmaBeallit(store.get(SZAKMA_KEY, 'rsz'), false);
+
+/* Infokommunikációs feladatsor: 15 kétpontos és 5 négypontos kérdés = 50 pont, 30 perc */
 const NEGYPONTOS = 5;
 const KETPONTOS = 15;
-const GEN_MAX = { it: 2, halo: 3, elek: 8, tavk: 6 };
 const BETUK = 'abcdefgh';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const temaNev = (id) => (TEMA.get(id) || { nev: id }).nev;
-const pontja = (k) => k.p || ((k.jo || 1) > 1 ? 4 : 2);
+const pontja = (k) => (SZ.mindentVagySemmit ? 2 : k.p || ((k.jo || 1) > 1 ? 4 : 2));
 const osszeg = (list) => list.reduce((n, x) => n + x, 0);
 const szazalek = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
@@ -69,23 +128,30 @@ function statRogzit(eredmenyek) {
   store.set(STAT_KEY, data);
 }
 
-/** A félbehagyott próbaverseny, ha van és ép */
+/** A félbehagyott próbaverseny, ha van és ép (bármelyik szakmáé).
+ *  A szakma nélküli állapot a bevezetése előttről való: infokommunikációs. */
 function futoBetolt() {
   const st = store.get(FUTO_KEY, null);
-  const ep = st && st.v === 1 && Array.isArray(st.items) && Array.isArray(st.jelolt)
-    && st.items.length === st.jelolt.length && Array.isArray(st.reszek) && st.reszek.every((r) => RESZ.has(r));
-  return ep ? st : null;
+  const sz = st && SZAKMA.get(st.szakma || 'infokom');
+  const ep = sz && st.v === 1 && Array.isArray(st.items) && Array.isArray(st.jelolt)
+    && st.items.length === st.jelolt.length && Array.isArray(st.reszek)
+    && st.reszek.every((r) => sz.reszek.some((x) => x.id === r));
+  if (!ep) return null;
+  st.szakma = sz.id;
+  return st;
 }
 
 /* =========================================================================
  * 2. KÉRDÉSEK, PONTOZÁS, FELADATSOR
- * Egységes alak: { id, tema, resz, q, m, p, opts: [{ t, ok }], abra?, tabla?, mono? }
+ * Egységes alak: { id, tema, resz, q, m, p, mvs, opts: [{ t, ok }], abra?, tabla?, mono? }
  * A válaszok már keverve vannak, mindegyiknél jelölve, helyes-e.
+ * mvs: mindent vagy semmit pontozás (a kérdéssel együtt mentődik).
  * ========================================================================= */
 function itemFromKerdes(k) {
   const jo = k.jo || 1;
   return {
     id: k.id, tema: k.t, resz: TEMA.get(k.t).resz, q: k.q, m: k.m, p: pontja(k),
+    mvs: SZ.mindentVagySemmit,
     tabla: k.tabla || null,
     opts: shuffle(k.a.map((t, i) => ({ t, ok: i < jo })))
   };
@@ -95,16 +161,23 @@ function itemFromGen(g) {
   const f = g.fn();
   return {
     id: g.id, gen: g.id, tema: g.tema, resz: g.resz, q: f.q, m: f.m, p: 2,
+    mvs: SZ.mindentVagySemmit,
     abra: f.abra || '', mono: Boolean(f.mono),
     opts: shuffle(f.a.map((t, i) => ({ t, ok: i === 0 })))
   };
 }
 
-/** A kérdés pontja egyenlően oszlik el a helyes válaszok között: minden
- *  megjelölt helyes válasz hozzáad egy részt, minden megjelölt rossz levon
- *  egyet. Kérdésenként legalább 0 pont. (Saját értelmezés a hivatalos
- *  „kihagyás vagy rossz jelölés pontlevonással jár” szabályról.) */
+/** Rendszerüzemeltető (mvs): csak a pontosan a helyes válaszokat tartalmazó
+ *  jelölés ér pontot, minden más 0 – a 2025–2026-os feladatlapok szabálya.
+ *  Infokommunikációs: a kérdés pontja egyenlően oszlik el a helyes válaszok
+ *  között: minden megjelölt helyes válasz hozzáad egy részt, minden megjelölt
+ *  rossz levon egyet, kérdésenként legalább 0 pont. (Saját értelmezés a
+ *  hivatalos „kihagyás vagy rossz jelölés pontlevonással jár” szabályról.) */
 function pontoz(item, jelolt) {
+  if (item.mvs) {
+    const j = new Set(jelolt);
+    return item.opts.every((o, i) => o.ok === j.has(i)) ? item.p : 0;
+  }
   const egyseg = item.p / item.opts.filter((o) => o.ok).length;
   return Math.max(0, osszeg(jelolt.map((i) => (item.opts[i].ok ? egyseg : -egyseg))));
 }
@@ -125,13 +198,37 @@ function valogat(list, n, kulcs) {
   return ki;
 }
 
-/** Egy feladatsor 20 kérdése, a témák sorrendjében (mint a valódi lapon) */
+const temaSorrend = (a, b) => TEMA_SORREND.get(a.tema) - TEMA_SORREND.get(b.tema);
+
+/** Infokommunikációs feladatsor: 20 kérdés, a témák sorrendjében (mint a valódi lapon) */
 function feladatsor(reszId) {
-  const sajat = VERSENY_KERDESEK.filter((k) => TEMA.get(k.t).resz === reszId);
-  const gens = valogat(GENERATOROK.filter((g) => g.resz === reszId), GEN_MAX[reszId], (g) => g.tema).map(itemFromGen);
+  const sajat = KERDESEK.filter((k) => TEMA.get(k.t).resz === reszId);
+  const gens = valogat(GENERATOROK.filter((g) => g.resz === reszId), SZ.genMax[reszId] || 0, (g) => g.tema).map(itemFromGen);
   const ket = valogat(sajat.filter((k) => pontja(k) === 2), KETPONTOS - gens.length, (k) => k.t).map(itemFromKerdes);
   const negy = valogat(sajat.filter((k) => pontja(k) === 4), NEGYPONTOS, (k) => k.t).map(itemFromKerdes);
-  return [...ket, ...gens, ...negy].sort((a, b) => TEMA_SORREND.get(a.tema) - TEMA_SORREND.get(b.tema));
+  return [...ket, ...gens, ...negy].sort(temaSorrend);
+}
+
+/** Rendszerüzemeltető: egy rész n kérdése, a témák között egyenletesen.
+ *  Nagyjából minden nyolcadik számolós, a szakma felső korlátjáig. */
+function reszKerdesei(reszId, n) {
+  const sajat = KERDESEK.filter((k) => TEMA.get(k.t).resz === reszId);
+  const genDb = Math.min(SZ.genMax[reszId] || 0, Math.round(n / 8));
+  const gens = valogat(GENERATOROK.filter((g) => g.resz === reszId), genDb, (g) => g.tema).map(itemFromGen);
+  const tobbi = valogat(sajat, n - gens.length, (k) => k.t).map(itemFromKerdes);
+  return [...tobbi, ...gens].sort(temaSorrend);
+}
+
+/** A próbaverseny kérdései és ideje. tipus: 'teljes' vagy egy rész id-je. */
+function osszeallit(tipus) {
+  const reszek = tipus === 'teljes' ? RESZEK.map((r) => r.id) : [tipus];
+  if (SZ.forma === 'egyben') {
+    const items = tipus === 'teljes'
+      ? reszek.flatMap((r) => reszKerdesei(r, RESZ.get(r).db))
+      : reszKerdesei(tipus, SZ.reszKerdes);
+    return { reszek, items, perc: tipus === 'teljes' ? SZ.teljesPerc : SZ.reszKerdes };
+  }
+  return { reszek, items: reszek.flatMap(feladatsor), perc: osszeg(reszek.map((r) => RESZ.get(r).perc)) };
 }
 
 /* =========================================================================
@@ -199,20 +296,29 @@ function bindChips(host, selector, selected, onChange) {
  * ========================================================================= */
 const MODES = [
   { id: 'verseny', nev: 'Próbaverseny', tone: 'var(--cat-security)',
-    leiras: 'Az írásbeli időre: négy feladatsor, 80 kérdés, 120 perc, 200 pont. Vagy csak egy feladatsor 30 perc alatt.',
     icon: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>' },
   { id: 'tema', nev: 'Témagyakorlás', tone: 'var(--cat-routing)',
     leiras: 'Témakörönként, kérdésenként azonnali megoldással és magyarázattal.',
     icon: '<path d="M4 5.5h16M4 12h10M4 18.5h13"/><path d="m16.5 14.5 2 2 3.5-4"/>' },
   { id: 'szamolas', nev: 'Számolás', tone: 'var(--cat-services)',
-    leiras: 'Végtelen számolós feladat ábrával és levezetéssel: ellenállások, dB, váltakozó áram, optika, moduláció.',
     icon: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 6.5h7M8.5 11h1M12 11h0M15.5 11h0M8.5 14.5h1M12 14.5h0M15.5 14.5h0M8.5 18h1M12 18h3.5"/>' }
 ];
 
-function vizsgaNev(tipus) {
+function vizsgaNev(tipus, sz = SZ) {
   if (tipus === 'teljes') return 'Teljes (I–IV.)';
-  const r = RESZ.get(tipus);
+  const r = sz.reszek.find((x) => x.id === tipus);
   return r ? `${r.rom} ${r.nev}` : tipus;
+}
+
+/** '2027-01-18' → „2027. január 18., hétfő” és a hátralévő napok szövege */
+function versenyNap(sz) {
+  const [e, h, n] = sz.datum.split('-').map(Number);
+  const nap = new Date(e, h - 1, n);
+  const ma = new Date();
+  const kul = Math.round((nap - new Date(ma.getFullYear(), ma.getMonth(), ma.getDate())) / 86400000);
+  const datum = nap.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  const hatra = kul > 1 ? `még ${kul} nap` : kul === 1 ? 'holnap' : kul === 0 ? 'ma' : 'lezajlott';
+  return { datum, hatra };
 }
 
 function viewMenu() {
@@ -221,12 +327,12 @@ function viewMenu() {
   const vizsgak = data.vizsgak || [];
   const futo = futoBetolt();
 
-  const reszStat = VERSENY_RESZEK.map((r) => {
-    const s = VERSENY_TEMAK.filter((t) => t.resz === r.id).map((t) => temak[t.id] || { ok: 0, ossz: 0 });
+  const reszStat = RESZEK.map((r) => {
+    const s = TEMAK.filter((t) => t.resz === r.id).map((t) => temak[t.id] || { ok: 0, ossz: 0 });
     return { r, ok: osszeg(s.map((x) => x.ok)), ossz: osszeg(s.map((x) => x.ossz)) };
   });
   const osszesValasz = osszeg(reszStat.map((x) => x.ossz));
-  const gyenge = VERSENY_TEMAK
+  const gyenge = TEMAK
     .map((t) => ({ t, s: temak[t.id] }))
     .filter(({ s }) => s && s.ossz >= 3 && s.ok < s.ossz)
     .sort((a, b) => a.s.ok / a.s.ossz - b.s.ok / b.s.ossz)
@@ -234,7 +340,7 @@ function viewMenu() {
 
   const meta = {
     verseny: vizsgak.length ? `legutóbb ${vizsgak[0].pont} / ${vizsgak[0].max} pont` : 'még nem volt',
-    tema: `${VERSENY_KERDESEK.length} kérdés${osszesValasz ? ` · eddig ${szazalek(osszeg(reszStat.map((x) => x.ok)), osszesValasz)}% hibátlan` : ''}`,
+    tema: `${KERDESEK.length} kérdés${osszesValasz ? ` · eddig ${szazalek(osszeg(reszStat.map((x) => x.ok)), osszesValasz)}% hibátlan` : ''}`,
     szamolas: `${GENERATOROK.length} feladattípus, mindig új számokkal`
   };
 
@@ -246,7 +352,7 @@ function viewMenu() {
       <div class="panel vz-futo">
         <div>
           <p class="eyebrow">Félbehagyott próbaverseny</p>
-          <p class="vz-futo-cim">${esc(vizsgaNev(futo.tipus))} · ${kitoltve} / ${futo.items.length} kérdés kitöltve</p>
+          <p class="vz-futo-cim">${esc(vizsgaNev(futo.tipus, SZAKMA.get(futo.szakma)))}${futo.szakma === SZ.id ? '' : ` (${esc(SZAKMA.get(futo.szakma).rovid)})`} · ${kitoltve} / ${futo.items.length} kérdés kitöltve</p>
           <p class="section-note">${hatra === null ? 'Időkorlát nélkül.' : hatra > 0 ? `${ora(hatra)} van hátra – az óra közben is járt.` : 'Lejárt az ideje: a beadáshoz nyisd meg.'}</p>
         </div>
         <div class="btn-row">
@@ -256,10 +362,18 @@ function viewMenu() {
       </div>`;
   }
 
+  const nap = versenyNap(SZ);
+
   setView(`
     <div class="page-head">
       <h1 class="page-title">Versenyfelkészítő</h1>
-      <p class="page-sub">OSZTV – Infokommunikációs hálózatépítő és üzemeltető, írásbeli forduló. Négy feladatsor, 4 × 30 perc, 200 pont. A haladásod ezen az eszközön marad meg.</p>
+      <p class="page-sub">OSZTV, írásbeli forduló (területi előválogató) – <strong>${esc(SZ.nev)}</strong>. ${esc(SZ.leiras)} A haladásod ezen az eszközön, szakmánként külön marad meg.</p>
+    </div>
+    <div class="vz-szakma">
+      <div class="chip-row" role="group" aria-label="Szakma">
+        ${SZAKMAK.map((s) => `<button class="chip" type="button" data-szakma="${s.id}" aria-pressed="${s.id === SZ.id}">${esc(s.rovid)} <span class="chip-count">${s.kod}</span></button>`).join('')}
+      </div>
+      <p class="vz-nap">Előválogató: <strong>${esc(nap.datum)}, ${SZ.kezdes}</strong> <span class="badge">${nap.hatra}</span></p>
     </div>
     ${futoHtml}
     <div class="grid">
@@ -267,14 +381,14 @@ function viewMenu() {
         <a class="tile" href="#${m.id}" style="--tone: ${m.tone}">
           <span class="tile-icon" aria-hidden="true"><svg class="hub-icon" viewBox="0 0 24 24">${m.icon}</svg></span>
           <span class="tile-title">${m.nev}</span>
-          <span class="tile-desc">${m.leiras}</span>
+          <span class="tile-desc">${m.leiras || SZ.mod[m.id]}</span>
           <span class="tile-meta">${esc(meta[m.id])}</span>
         </a>`).join('')}
     </div>
 
     <section class="section stage">
       <div class="section-head">
-        <h2 class="section-title">Feladatsoronként</h2>
+        <h2 class="section-title">${SZ.forma === 'egyben' ? 'Részenként' : 'Feladatsoronként'}</h2>
         <span class="section-note">${osszesValasz ? 'hibátlan válaszok aránya' : 'még nincs megoldott kérdés'}</span>
       </div>
       <div class="panel vz-reszek">
@@ -307,6 +421,13 @@ function viewMenu() {
       <p class="section-note">A kérdések saját feladatok a verseny témaköreiből és formájában, nem a hivatalos feladatlapok másolatai.</p>
     </section>`);
 
+  main.querySelector('.vz-szakma').addEventListener('click', (e) => {
+    const gomb = e.target.closest('[data-szakma]');
+    if (!gomb || gomb.dataset.szakma === SZ.id) return;
+    szakmaBeallit(gomb.dataset.szakma, true);
+    viewMenu();
+  });
+
   const elvet = main.querySelector('#elvet');
   if (elvet) {
     elvet.addEventListener('click', () => {
@@ -320,31 +441,51 @@ function viewMenu() {
 /* =========================================================================
  * 5. PRÓBAVERSENY
  * ========================================================================= */
-const SZABALYOK = `
+function szabalyok() {
+  const vege = '<li>Ha bezárod a lapot, a próbaverseny félbe marad: az óra tovább jár, a versenyfelkészítő kezdőlapjáról folytathatod.</li>';
+  if (SZ.forma === 'egyben') {
+    const db = osszeg(RESZEK.map((r) => r.db));
+    return `
+  <ul class="vz-szabaly">
+    <li>Egy feladatsor <strong>${db} kérdéssel</strong>, négy részben: ${RESZEK.map((r) => `${r.rom} ${esc(r.nev)} ${r.db}`).join(', ')} kérdés. Minden kérdés 2 pont, összesen ${db * 2} pont, ${SZ.teljesPerc} perc: nagyjából <strong>1 perc jut egy kérdésre</strong>.</li>
+    <li>Néhány kérdésnél <strong>több válasz is helyes</strong>, és ezt a kérdés nem mindig árulja el. Pontot csak a <strong>hibátlan megoldás</strong> ér: ha egy helyes választ kihagysz, vagy rosszat is jelölsz, a kérdés 0 pont. <span class="faint">(A 2025-ös és 2026-os feladatlapok szabálya.)</span></li>
+    <li>A pontok <strong>60%-a (${Math.ceil(db * 2 * 0.6)} pont)</strong> a szakmai vizsga megfelelő része alóli felmentés határa.</li>
+    <li class="faint">A forma a 2026/27-es versenyszabályzat tervezetét követi (60 perc, 120 pont), a részek aránya a 2025–2026-os feladatsorokét.</li>
+    ${vege}
+  </ul>`;
+  }
+  return `
   <ul class="vz-szabaly">
     <li>Feladatsoronként <strong>20 kérdés</strong>: 15 kétpontos és 5 négypontos, összesen 50 pont. A négy feladatsor együtt 200 pont.</li>
     <li>Egy kérdésnél <strong>több válasz is lehet helyes</strong>, és ezt a kérdés nem árulja el. Jelöld meg mindet.</li>
     <li><strong>Pontozás</strong> (a hivatalos szabály a mi értelmezésünkben): a kérdés pontja egyenlően oszlik el a helyes válaszok között. Minden megjelölt helyes válasz hozzáad egy részt, minden megjelölt rossz levon egyet. Kérdésenként 0-nál kevesebb nem lehet.
       <span class="faint">Például egy kétpontos, egy helyes válaszú kérdésnél a helyes mellé jelölt rossz válasz 0 pontot ér.</span></li>
     <li>A versenyen csak toll és <strong>nem programozható számológép</strong> használható. Gyakorlás közben is ilyen számológéppel számolj.</li>
-    <li>Ha bezárod a lapot, a próbaverseny félbe marad: az óra tovább jár, a versenyfelkészítő kezdőlapjáról folytathatod.</li>
+    ${vege}
   </ul>`;
+}
 
 function viewVizsgaBeallitas() {
   const kesz = futoBetolt();
   let tipus = 'teljes';
   let idore = true;
-  const valasztek = [
-    { id: 'teljes', nev: 'Mind a négy feladatsor', ido: '120 perc' },
-    ...VERSENY_RESZEK.map((r) => ({ id: r.id, nev: `${r.rom} ${r.nev}`, ido: `${r.perc} perc` }))
-  ];
+  const egyben = SZ.forma === 'egyben';
+  const valasztek = egyben
+    ? [
+      { id: 'teljes', nev: 'A teljes feladatsor (I–IV.)', ido: `${osszeg(RESZEK.map((r) => r.db))} kérdés, ${SZ.teljesPerc} perc` },
+      ...RESZEK.map((r) => ({ id: r.id, nev: `Csak ${r.rom} ${r.nev}`, ido: `${SZ.reszKerdes} kérdés, ${SZ.reszKerdes} perc` }))
+    ]
+    : [
+      { id: 'teljes', nev: 'Mind a négy feladatsor', ido: '120 perc' },
+      ...RESZEK.map((r) => ({ id: r.id, nev: `${r.rom} ${r.nev}`, ido: `${r.perc} perc` }))
+    ];
 
   setView(`
     <div class="stage">
       <div class="page-head">
         <a class="back-link" href="#">← Versenyfelkészítő</a>
         <h1 class="page-title">Próbaverseny</h1>
-        <p class="page-sub">Úgy, mint az írásbelin: időre, a végén pontszám feladatsoronként és a hibák átnézése.</p>
+        <p class="page-sub">Úgy, mint az írásbelin: időre, a végén pontszám ${egyben ? 'részenként' : 'feladatsoronként'} és a hibák átnézése.</p>
       </div>
       <div class="panel setup">
         ${kesz ? `<p class="feedback">Van egy félbehagyott próbaversenyed. Ha újat indítasz, az elvész. <a href="#fut">Folytatom inkább</a></p>` : ''}
@@ -360,7 +501,7 @@ function viewVizsgaBeallitas() {
             <button class="chip" type="button" id="idore" aria-pressed="true">Időre, mint a versenyen</button>
           </div>
         </div>
-        ${SZABALYOK}
+        ${szabalyok()}
         <div class="btn-row"><button class="btn btn-primary" type="button" id="indit">Indítás</button></div>
       </div>
     </div>`);
@@ -383,12 +524,10 @@ function viewVizsgaBeallitas() {
 }
 
 function vizsgaIndit(tipus, idore) {
-  const reszek = tipus === 'teljes' ? VERSENY_RESZEK.map((r) => r.id) : [tipus];
-  const items = reszek.flatMap(feladatsor);
-  const perc = osszeg(reszek.map((r) => RESZ.get(r).perc));
+  const { reszek, items, perc } = osszeallit(tipus);
   const most = Date.now();
   store.set(FUTO_KEY, {
-    v: 1, tipus, reszek, items,
+    v: 1, szakma: SZ.id, tipus, reszek, items, perc,
     jelolt: items.map(() => []),
     start: most,
     deadline: idore ? most + perc * 60000 : 0,
@@ -397,8 +536,13 @@ function vizsgaIndit(tipus, idore) {
   if (location.hash === '#fut') route(); else location.hash = '#fut';
 }
 
+/** A kérdés sorszáma: rendszerüzemeltetőnél folyamatos (mint a valódi lapon),
+ *  infokommunikációsnál feladatsoronként újrakezdődik */
+const sorszam = (i, n) => (SZ.forma === 'egyben' ? i + 1 : n + 1);
+
 function viewVizsga(st) {
   const indexek = (r) => st.items.map((_, i) => i).filter((i) => st.items[i].resz === r);
+  const perc = st.perc || osszeg(st.reszek.map((r) => RESZ.get(r).perc || 0));
   const kitoltve = (r) => indexek(r).filter((i) => st.jelolt[i].length).length;
   const ment = () => store.set(FUTO_KEY, st);
 
@@ -434,7 +578,7 @@ function viewVizsga(st) {
       <div class="vz-vizsga">
         <div class="vz-sav">
           ${st.reszek.length > 1 ? `
-            <div class="vz-fulek" role="group" aria-label="Feladatsorok">
+            <div class="vz-fulek" role="group" aria-label="${SZ.forma === 'egyben' ? 'Részek' : 'Feladatsorok'}">
               ${st.reszek.map((id) => `<button class="vz-ful" type="button" data-resz="${id}" aria-pressed="${id === st.aktiv}" title="${esc(RESZ.get(id).nev)}">
                 ${RESZ.get(id).rom} <span class="chip-count" data-db="${id}">${kitoltve(id)}/${indexek(id).length}</span></button>`).join('')}
             </div>` : `<p class="vz-sav-cim">${r.rom} <span class="chip-count" data-db="${r.id}">${kitoltve(r.id)}/${indexek(r.id).length}</span></p>`}
@@ -445,17 +589,17 @@ function viewVizsga(st) {
         </div>
 
         <div class="page-head vz-resz-fej">
-          <p class="eyebrow">${r.rom} feladatsor</p>
+          <p class="eyebrow">${r.rom} ${SZ.egyseg}</p>
           <h1 class="page-title">${esc(r.nev)}</h1>
-          <p class="page-sub">20 kérdés, 50 pont.${st.reszek.length > 1 ? ' A 120 perc a négy feladatsorra együtt szól, a sorrendet te választod.' : ''} Több válasz is lehet helyes.</p>
+          <p class="page-sub">${indexek(st.aktiv).length} kérdés, ${osszeg(indexek(st.aktiv).map((i) => st.items[i].p))} pont.${st.reszek.length > 1 ? ` A ${perc} perc ${SZ.forma === 'egyben' ? 'a teljes feladatsorra' : `a ${st.reszek.length} feladatsorra együtt`} szól, a sorrendet te választod.` : ''} ${SZ.mindentVagySemmit ? 'Több válasz is lehet helyes, pontot csak a hibátlan megoldás ér.' : 'Több válasz is lehet helyes.'}</p>
         </div>
 
-        <div class="vz-lista">${indexek(st.aktiv).map((i, n) => kerdesHtml(i, n + 1)).join('')}</div>
+        <div class="vz-lista">${indexek(st.aktiv).map((i, n) => kerdesHtml(i, sorszam(i, n))).join('')}</div>
 
         <div class="stage-foot">
-          ${elozo ? `<button class="btn" type="button" data-resz="${elozo}">← ${RESZ.get(elozo).rom} feladatsor</button>` : '<span></span>'}
+          ${elozo ? `<button class="btn" type="button" data-resz="${elozo}">← ${RESZ.get(elozo).rom} ${SZ.egyseg}</button>` : '<span></span>'}
           ${kovetkezo
-            ? `<button class="btn btn-primary" type="button" data-resz="${kovetkezo}">${RESZ.get(kovetkezo).rom} feladatsor →</button>`
+            ? `<button class="btn btn-primary" type="button" data-resz="${kovetkezo}">${RESZ.get(kovetkezo).rom} ${SZ.egyseg} →</button>`
             : '<button class="btn btn-primary" type="button" id="beadas2">Beadás</button>'}
         </div>
       </div>`;
@@ -556,6 +700,8 @@ function viewEredmeny({ st, pontok, pont, max, perc, lejart }) {
   const reszPont = (r) => osszeg(st.items.map((it, i) => (it.resz === r ? pontok[i] : 0)));
   const reszMax = (r) => osszeg(st.items.filter((it) => it.resz === r).map((it) => it.p));
   const hibatlan = st.items.filter((it, i) => pontok[i] === it.p).length;
+  /* Rendszerüzemeltetőnél a teljes próbán: a 60% a vizsgafelmentés határa */
+  const hatar = SZ.mindentVagySemmit && st.tipus === 'teljes' ? Math.ceil(max * 0.6) : 0;
 
   function lista() {
     return st.reszek.map((r) => {
@@ -563,7 +709,7 @@ function viewEredmeny({ st, pontok, pont, max, perc, lejart }) {
       const mutat = sor.map(({ it, i }, n) => ({ it, i, n })).filter(({ it, i }) => !csakHibas || pontok[i] < it.p);
       if (!mutat.length) return tobbResz ? '' : '<p class="section-note">Hibátlan – nincs mit átnézni.</p>';
       return `${tobbResz ? `<h3 class="vz-atnez-cim">${RESZ.get(r).rom} ${esc(RESZ.get(r).nev)}</h3>` : ''}
-        <div class="review">${mutat.map(({ it, i, n }) => atnezesHtml(it, st.jelolt[i], pontok[i], `${RESZ.get(r).rom} ${n + 1}.`)).join('')}</div>`;
+        <div class="review">${mutat.map(({ it, i, n }) => atnezesHtml(it, st.jelolt[i], pontok[i], SZ.forma === 'egyben' ? `${i + 1}.` : `${RESZ.get(r).rom} ${n + 1}.`)).join('')}</div>`;
     }).join('') || '<p class="section-note">Hibátlan – nincs mit átnézni.</p>';
   }
 
@@ -573,6 +719,9 @@ function viewEredmeny({ st, pontok, pont, max, perc, lejart }) {
         <p class="eyebrow">Próbaverseny eredménye · ${esc(vizsgaNev(st.tipus))}</p>
         <p class="result-score">${pont}<span class="vz-max"> / ${max}</span></p>
         <p class="result-sub">${szazalek(pont, max)}% · ${hibatlan} hibátlan kérdés ${st.items.length}-ből · ${perc} perc${lejart ? ' · <strong class="bad">lejárt az idő</strong>' : ''}</p>
+        ${hatar ? `<p class="vz-hatar"${pont >= hatar ? ' data-ok' : ''}>${pont >= hatar
+          ? `Elérted a 60%-ot (${hatar} pont). A versenyen ez a vizsgarész alóli felmentés határa.`
+          : `A 60%-hoz (${hatar} pont, a vizsgafelmentés határa) még ${hatar - pont} pont hiányzott.`}</p>` : ''}
         ${tobbResz ? `<dl class="grades">${st.reszek.map((r) => `
           <div><dt>${RESZ.get(r).rom} ${esc(RESZ.get(r).nev)}</dt><dd>${reszPont(r)} / ${reszMax(r)} pont</dd></div>`).join('')}</dl>` : ''}
         <div class="btn-row" style="margin-top:16px">
@@ -744,7 +893,7 @@ function gyakorlas(cfg) {
 
 /** Témakörös kör: a statikus kérdések mellé (ha kérted) a témák számolós feladatai */
 function temaKor(temak, db, szamolos) {
-  const statikus = VERSENY_KERDESEK.filter((k) => temak.has(k.t)).map((k) => ({ t: k.t, k }));
+  const statikus = KERDESEK.filter((k) => temak.has(k.t)).map((k) => ({ t: k.t, k }));
   const gens = szamolos ? GENERATOROK.filter((g) => temak.has(g.tema)) : [];
   /* Számszerű körben a generátorok kétszeres súllyal kerülnek a készletbe
    * (mindig új számokkal), a „Mind” körben mindegyik egyszer. */
@@ -783,10 +932,10 @@ function szamolasKor(genIdk) {
 
 function viewTemaBeallitas() {
   const stat = store.get(STAT_KEY, {}).temak || {};
-  const temak = new Set(VERSENY_TEMAK.map((t) => t.id));
+  const temak = new Set(TEMAK.map((t) => t.id));
   let db = 20;
   let szamolos = true;
-  const darab = (id) => VERSENY_KERDESEK.filter((k) => k.t === id).length + GENERATOROK.filter((g) => g.tema === id).length;
+  const darab = (id) => KERDESEK.filter((k) => k.t === id).length + GENERATOROK.filter((g) => g.tema === id).length;
 
   setView(`
     <div class="stage">
@@ -796,14 +945,14 @@ function viewTemaBeallitas() {
         <p class="page-sub">Kérdésenként azonnal látod a megoldást és a magyarázatot. A százalék a témában eddig hibátlanul megoldott kérdések aránya.</p>
       </div>
       <div class="panel setup">
-        ${VERSENY_RESZEK.map((r) => `
+        ${RESZEK.map((r) => `
           <div class="setup-group">
             <div class="vz-csoport-fej">
               <p class="label">${r.rom} ${esc(r.nev)}</p>
               <button class="btn btn-small" type="button" data-resz="${r.id}">Mind / egyik sem</button>
             </div>
             <div class="chip-row">
-              ${VERSENY_TEMAK.filter((t) => t.resz === r.id).map((t) => {
+              ${TEMAK.filter((t) => t.resz === r.id).map((t) => {
                 const s = stat[t.id];
                 return `<button class="chip" type="button" data-id="${t.id}" aria-pressed="true">${esc(t.nev)} <span class="chip-count">${darab(t.id)}${s && s.ossz ? ` · ${szazalek(s.ok, s.ossz)}%` : ''}</span></button>`;
               }).join('')}
@@ -827,7 +976,7 @@ function viewTemaBeallitas() {
   main.querySelector('.setup').addEventListener('click', (e) => {
     const reszGomb = e.target.closest('[data-resz]');
     if (reszGomb) {
-      const ids = VERSENY_TEMAK.filter((t) => t.resz === reszGomb.dataset.resz).map((t) => t.id);
+      const ids = TEMAK.filter((t) => t.resz === reszGomb.dataset.resz).map((t) => t.id);
       const mind = ids.every((id) => temak.has(id));
       ids.forEach((id) => {
         if (mind) temak.delete(id); else temak.add(id);
@@ -860,7 +1009,7 @@ function viewSzamolasBeallitas() {
         <p class="page-sub">Minden feladat új számokkal jön, ellenőrzés után lépésenkénti levezetéssel. Annyit gyakorolsz, amennyit akarsz; a Befejezés gomb összesít.</p>
       </div>
       <div class="panel setup">
-        ${VERSENY_RESZEK.map((r) => {
+        ${RESZEK.map((r) => {
           const gens = GENERATOROK.filter((g) => g.resz === r.id);
           return gens.length ? `
             <div class="setup-group">
@@ -873,7 +1022,9 @@ function viewSzamolasBeallitas() {
               </div>
             </div>` : '';
         }).join('')}
-        <p class="section-note">Tarts magad mellett egy egyszerű, nem programozható számológépet: a versenyen is csak az használható.</p>
+        ${SZ.forma === 'egyben'
+          ? '<p class="section-note">Az alhálózat- és a számrendszerfeladatokat érdemes fejben és papíron is begyakorolni, hogy a versenyen gyorsan menjenek.</p>'
+          : '<p class="section-note">Tarts magad mellett egy egyszerű, nem programozható számológépet: a versenyen is csak az használható.</p>'}
         <div class="btn-row"><button class="btn btn-primary" type="button" id="indit">Indítás</button></div>
       </div>
     </div>`);
@@ -917,10 +1068,11 @@ function route() {
   const [view, arg] = hash.split('=');
   if (view === 'fut') {
     const st = futoBetolt();
+    if (st && st.szakma !== SZ.id) szakmaBeallit(st.szakma, true);    // a futó verseny szakmájára váltunk
     if (st) viewVizsga(st); else viewMenu();
   } else if (view === 'verseny') viewVizsgaBeallitas();
   else if (view === 'tema' && arg && (TEMA.has(arg) || RESZ.has(arg))) {
-    temaKor(new Set(VERSENY_TEMAK.filter((t) => t.id === arg || t.resz === arg).map((t) => t.id)), 10, true);
+    temaKor(new Set(TEMAK.filter((t) => t.id === arg || t.resz === arg).map((t) => t.id)), 10, true);
   } else if (view === 'tema') viewTemaBeallitas();
   else if (view === 'szamolas' && arg && GENERATOROK.some((g) => g.id === arg)) szamolasKor(new Set([arg]));
   else if (view === 'szamolas') viewSzamolasBeallitas();

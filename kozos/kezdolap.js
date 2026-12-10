@@ -43,7 +43,32 @@
   const ma = dayKey();
   const esedekes = kartyak.filter((s) => s && s.d && s.d <= ma).length;
 
-  const vz = store.get('hub-verseny', {});
+  /* A versenyfelkészítőben kiválasztott szakma (alapértelmezett: rendszerüzemeltető).
+   * A részek id-je a témák előtagja; a szakmák leírása a verseny/verseny.js-ben. */
+  const VZ_SZAKMAK = {
+    rsz: {
+      key: 'hub-verseny-rsz', kicker: 'Kiemelt · OSZTV előválogató · jan. 18.',
+      tenyek: ['60 kérdés', '60 perc', '120 pont'],
+      reszek: [
+        { id: 'alap', nev: 'I. Alapismeretek' },
+        { id: 'halo', nev: 'II. Hálózatok' },
+        { id: 'nos', nev: 'III. Hálózati OS' },
+        { id: 'felho', nev: 'IV. Felhő' }
+      ]
+    },
+    infokom: {
+      key: 'hub-verseny', kicker: 'Kiemelt · OSZTV írásbeli · infokommunikációs',
+      tenyek: ['4 feladatsor', '4 × 30 perc', '200 pont'],
+      reszek: [
+        { id: 'it', nev: 'I. IT alapok' },
+        { id: 'halo', nev: 'II. Hálózat' },
+        { id: 'elek', nev: 'III. Elektronika' },
+        { id: 'tavk', nev: 'IV. Távközlés' }
+      ]
+    }
+  };
+  const vzSzakma = VZ_SZAKMAK[store.get('hub-verseny-szakma', 'rsz')] || VZ_SZAKMAK.rsz;
+  const vz = store.get(vzSzakma.key, {});
   const vzTemak = vz.temak || {};
   const vzVizsga = (vz.vizsgak || [])[0];
   const futo = (() => {
@@ -169,13 +194,11 @@
     $('vzFuto').hidden = false;
   }
 
-  const RESZEK = [
-    { id: 'it', nev: 'I. IT alapok' },
-    { id: 'halo', nev: 'II. Hálózat' },
-    { id: 'elek', nev: 'III. Elektronika' },
-    { id: 'tavk', nev: 'IV. Távközlés' }
-  ];
-  const sorok = RESZEK.map((r) => {
+  if (vzSzakma !== VZ_SZAKMAK.rsz) {
+    $('vzKicker').textContent = vzSzakma.kicker;
+    $('vzTenyek').innerHTML = vzSzakma.tenyek.map((t) => `<li>${esc(t)}</li>`).join('');
+  }
+  const sorok = vzSzakma.reszek.map((r) => {
     const s = Object.entries(vzTemak).filter(([id]) => id.startsWith(`${r.id}-`)).map(([, v]) => v || {});
     const ossz = osszeg(s.map((x) => x.ossz || 0));
     return ossz ? { ...r, pct: szazalek(osszeg(s.map((x) => x.ok || 0)), ossz), ossz } : null;

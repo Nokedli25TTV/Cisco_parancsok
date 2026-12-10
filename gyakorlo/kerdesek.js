@@ -23,16 +23,22 @@
  *
  * KARTYAK (tanulókártyák): { t: 'pakli id', e: 'eleje', h: 'hátulja' }
  *   A parancsos kártyák a parancstár data.js-éből készülnek maguktól.
+ *
+ * KÖZÖS KÉRDÉSEK: a tananyagokból írt kvízkérdések (EIGRP, PPP, tűzfal,
+ *   Linux 4–8. stb.) a ../kozos/tananyag-kerdesek.js-ben vannak, mert a
+ *   Verseny is használja őket. Itt csak hozzáfűzzük a témáikat és kérdéseiket.
  * ========================================================================= */
 
 const TEMAK = [
   { id: 'ospf-egy',        targy: 'Hálózatok II.',     nev: 'Egyterületű OSPF' },
   { id: 'ospf-tobb',       targy: 'Hálózatok II.',     nev: 'Többterületű OSPF' },
   { id: 'halo-alap',       targy: 'Hálózatok II.',     nev: 'Portok, címek, alapok' },
+  ...TANANYAG_TEMAK.filter((t) => t.targy === 'Hálózatok II.'),
   { id: 'linux-tortenet',  targy: 'Szerverek – Linux', nev: 'Linux: történet' },
   { id: 'linux-jellemzok', targy: 'Szerverek – Linux', nev: 'Linux: jellemzők' },
   { id: 'linux-felepites', targy: 'Szerverek – Linux', nev: 'Linux: felépítés' },
-  { id: 'linux-parancsok', targy: 'Szerverek – Linux', nev: 'Linux: parancsok' }
+  { id: 'linux-parancsok', targy: 'Szerverek – Linux', nev: 'Linux: parancsok' },
+  ...TANANYAG_TEMAK.filter((t) => t.targy === 'Szerverek – Linux')
 ];
 
 const KERDESEK = [
@@ -444,7 +450,10 @@ const KERDESEK = [
     a: ['7zz x fajl.7z', 'unzip fajl.7z', 'tar -xzf fajl.7z', '7zz a fajl.7z'],
     m: 'Az `x` a mappákat is megtartja; az `a` (add) becsomagol. A `.zip`-hez `unzip`, a `.tar.gz`-hez `tar -xzf` kell.' },
   { t: 'linux-parancsok', q: 'Mi a legnagyobb érvényes portszám?', be: ['65535'],
-    m: 'A portszám 16 bites: 0–65535. Ennél nagyobbat (pl. 112233) az SSH nem fogad el.' }
+    m: 'A portszám 16 bites: 0–65535. Ennél nagyobbat (pl. 112233) az SSH nem fogad el.' },
+
+  /* A tananyagokból írt közös kérdések (kozos/tananyag-kerdesek.js) */
+  ...TANANYAG_KERDESEK
 ];
 
 /* =========================================================================
@@ -532,7 +541,55 @@ const PARANCSFELADATOK = [
   { t: 'ospf-tobb', q: 'Nézd meg a kapcsolatállapot-adatbázis (LSDB) tartalmát.',
     lepesek: [{ p: 'R1#', c: 'show ip ospf database' }] },
   { t: 'ospf-tobb', q: 'Listázd röviden, melyik interfész melyik OSPF területben van.',
-    lepesek: [{ p: 'R1#', c: 'show ip ospf interface brief' }] }
+    lepesek: [{ p: 'R1#', c: 'show ip ospf interface brief' }] },
+
+  /* ---------- EIGRP ---------- */
+  { t: 'eigrp', q: 'Indítsd el az EIGRP-t a 100-as autonóm rendszer számmal.',
+    lepesek: [{ p: 'R1(config)#', c: 'router eigrp 100' }] },
+  { t: 'eigrp', q: 'Hirdesd EIGRP-vel a 192.168.1.0/24 hálózatot, helyettesítő maszkkal.',
+    lepesek: [{ p: 'R1(config-router)#', c: 'network 192.168.1.0 0.0.0.255' }] },
+  { t: 'eigrp', q: 'Állítsd az EIGRP router ID-t 1.1.1.1-re.',
+    lepesek: [{ p: 'R1(config-router)#', c: 'eigrp router-id 1.1.1.1' }] },
+  { t: 'eigrp', q: 'A g0/0 LAN-interfészen ne menjen ki EIGRP Hello, de a hálózata maradjon a hirdetésben.',
+    lepesek: [{ p: 'R1(config-router)#', c: 'passive-interface g0/0' }] },
+  { t: 'eigrp', q: 'Kapcsold ki az EIGRP automatikus összevonását (osztályhatáron).',
+    lepesek: [{ p: 'R1(config-router)#', c: 'no auto-summary' }] },
+  { t: 'eigrp', q: 'Listázd az EIGRP szomszédokat.',
+    lepesek: [{ p: 'R1#', c: 'show ip eigrp neighbors' }] },
+  { t: 'eigrp', q: 'Nézd meg az EIGRP topológiatábláját, benne a tartalék (feasible successor) utakkal.',
+    lepesek: [{ p: 'R1#', c: 'show ip eigrp topology' }] },
+  { t: 'eigrp', q: 'Engedélyezd az IPv6-os EIGRP-t (AS 100) a g0/0 interfészen.',
+    lepesek: [{ p: 'R1(config)#', c: 'interface g0/0' }, { p: 'R1(config-if)#', c: 'ipv6 eigrp 100' }] },
+
+  /* ---------- SOROS VONAL, PPP ---------- */
+  { t: 'ppp', q: 'Állítsd az s0/0/0 interfészt PPP beágyazásra.',
+    lepesek: [{ p: 'R1(config)#', c: 'interface s0/0/0' }, { p: 'R1(config-if)#', c: 'encapsulation ppp' }] },
+  { t: 'ppp', q: 'A DCE-oldali soros interfészen add meg a 128000-es órajelet.',
+    lepesek: [{ p: 'R1(config-if)#', c: 'clock rate 128000' }] },
+  { t: 'ppp', q: 'CHAP-hoz vedd fel a szomszéd R2 routert felhasználóként, cisco123 jelszóval.',
+    lepesek: [{ p: 'R1(config)#', c: 'username {R2} password {cisco123}' }] },
+  { t: 'ppp', q: 'Kapcsold be a CHAP-hitelesítést az interfészen.',
+    lepesek: [{ p: 'R1(config-if)#', c: 'ppp authentication chap' }] },
+  { t: 'ppp', q: 'Bontsa le a PPP a linket, ha annak minősége 80% alá esik.',
+    lepesek: [{ p: 'R1(config-if)#', c: 'ppp quality 80' }] },
+  { t: 'ppp', q: 'Nézd meg, melyik kábelvég (DTE vagy DCE) csatlakozik az s0/0/0-hoz.',
+    lepesek: [{ p: 'R1#', c: 'show controllers s0/0/0' }] },
+  { t: 'ppp', q: 'Kövesd hibakereséshez a PPP-hitelesítés lépéseit.',
+    lepesek: [{ p: 'R1#', c: 'debug ppp authentication' }] },
+
+  /* ---------- ZÓNA ALAPÚ TŰZFAL ---------- */
+  { t: 'zpf', q: 'Hozd létre az INSIDE nevű biztonsági zónát.',
+    lepesek: [{ p: 'R1(config)#', c: 'zone security {INSIDE}' }] },
+  { t: 'zpf', q: 'Hozz létre IN-NET néven class-mapet, amely bármelyik feltételére illeszkedik, és azonosítsd vele a HTTP-forgalmat.',
+    lepesek: [{ p: 'R1(config)#', c: 'class-map type inspect match-any {IN-NET}' }, { p: 'R1(config-cmap)#', c: 'match protocol http' }] },
+  { t: 'zpf', q: 'Hozd létre az IN-2-OUT policy-mapet, és az IN-NET osztály forgalmát vizsgáld állapottartóan.',
+    lepesek: [{ p: 'R1(config)#', c: 'policy-map type inspect {IN-2-OUT}' }, { p: 'R1(config-pmap)#', c: 'class type inspect {IN-NET}' }, { p: 'R1(config-pmap-c)#', c: 'inspect' }] },
+  { t: 'zpf', q: 'Hozd létre az IN-OUT zónapárt az INSIDE zónából az OUTSIDE felé, és rendeld hozzá az IN-2-OUT szabályt.',
+    lepesek: [{ p: 'R1(config)#', c: 'zone-pair security {IN-OUT} source {INSIDE} destination {OUTSIDE}' }, { p: 'R1(config-sec-zone-pair)#', c: 'service-policy type inspect {IN-2-OUT}' }] },
+  { t: 'zpf', q: 'Sorold a g0/0 interfészt az INSIDE zónába.',
+    lepesek: [{ p: 'R1(config)#', c: 'interface g0/0' }, { p: 'R1(config-if)#', c: 'zone-member security {INSIDE}' }] },
+  { t: 'zpf', q: 'Nézd meg a beállított zónapárokat.',
+    lepesek: [{ p: 'R1#', c: 'show zone-pair security' }] }
 ];
 
 /** A terminálfeladatok témái (a kvíz témái mellé).
@@ -540,11 +597,15 @@ const PARANCSFELADATOK = [
 const PARANCSTEMAK = [
   { id: 'ios',       nev: 'IOS alapok, switching, szolgáltatások', kviz: ['halo-alap'] },
   { id: 'ospf-egy',  nev: 'Egyterületű OSPF',                       kviz: ['ospf-egy'] },
-  { id: 'ospf-tobb', nev: 'Többterületű OSPF',                      kviz: ['ospf-tobb'] }
+  { id: 'ospf-tobb', nev: 'Többterületű OSPF',                      kviz: ['ospf-tobb'] },
+  { id: 'eigrp',     nev: 'EIGRP',                                  kviz: ['eigrp'] },
+  { id: 'ppp',       nev: 'Soros vonal és PPP',                     kviz: ['ppp'] },
+  { id: 'zpf',       nev: 'Zóna alapú tűzfal (ZPF)',                kviz: ['tuzfal'] }
 ];
 
 /** Ezek közül legalább egy kvíztéma kell ahhoz, hogy a próbavizsgába alhálózat-számítás kerüljön */
-const ALHALO_KVIZTEMAK = ['halo-alap', 'ospf-egy', 'ospf-tobb'];
+const ALHALO_KVIZTEMAK = ['halo-alap', 'ospf-egy', 'ospf-tobb',
+  ...TANANYAG_TEMAK.filter((t) => t.targy === 'Hálózatok II.').map((t) => t.id)];
 
 /* =========================================================================
  * KARTYAK – tanulókártyák
@@ -553,7 +614,9 @@ const PAKLIK = [
   { id: 'portok',  nev: 'Portszámok' },
   { id: 'ad',      nev: 'Adminisztratív távolságok' },
   { id: 'ospf',    nev: 'OSPF fogalmak' },
-  { id: 'linux',   nev: 'Linux fogalmak' }
+  { id: 'linux',   nev: 'Linux fogalmak' },
+  { id: 'fhs',     nev: 'Linux könyvtárak és fájlok' },
+  { id: 'wan',     nev: 'EIGRP, PPP, tűzfal' }
   /* + a parancstár kategóriái paklinként, automatikusan */
 ];
 
@@ -609,5 +672,35 @@ const KARTYAK = [
   { t: 'linux', e: 'A Linux kernel típusa', h: 'Moduláris monolitikus' },
   { t: 'linux', e: 'VFS', h: 'Virtual File System: egységes felület a fájlrendszerekhez' },
   { t: 'linux', e: 'I/O-függő folyamat', h: 'Kevés számítás, sok várakozás – az ütemező előre sorolja' },
-  { t: 'linux', e: 'Linux Mark Institute', h: 'A „Linux” védjegy ügyeit intéző szervezet' }
+  { t: 'linux', e: 'Linux Mark Institute', h: 'A „Linux” védjegy ügyeit intéző szervezet' },
+
+  { t: 'fhs', e: '/etc', h: 'Beállítófájlok (fstab, passwd, shadow, ssh/sshd_config)' },
+  { t: 'fhs', e: '/var', h: 'Változó adatok: naplók (/var/log), várakozási sorok, zárolófájlok' },
+  { t: 'fhs', e: '/home', h: 'A felhasználók saját könyvtárai (a rooté a /root)' },
+  { t: 'fhs', e: '/bin és /sbin', h: 'Alapprogramok; az sbin-ben a rendszergazdai programok' },
+  { t: 'fhs', e: '/usr', h: 'A felhasználói programok és könyvtáraik' },
+  { t: 'fhs', e: '/dev', h: 'Eszközfájlok: a hardver fájlként jelenik meg (/dev/sda, /dev/null)' },
+  { t: 'fhs', e: '/proc', h: 'Virtuális fájlrendszer: a kernel itt mutatja a folyamatokat és a hardvert' },
+  { t: 'fhs', e: '/boot', h: 'A rendszerindításhoz kellő fájlok: kernel, initrd, GRUB' },
+  { t: 'fhs', e: '/tmp és /mnt', h: 'Ideiglenes fájlok; ideiglenes csatolások helye' },
+  { t: 'fhs', e: '/etc/fstab', h: 'Az induláskor (vagy kérésre) csatolható fájlrendszerek listája' },
+  { t: 'fhs', e: '/etc/shadow', h: 'A jelszóhash-ek és lejárati adatok – csak a root olvashatja' },
+  { t: 'fhs', e: 'Hard link és symlink', h: 'Hard link: újabb bejegyzés ugyanarra az adatra (csak egy fájlrendszeren). Symlink: csak egy elérési utat tárol, eltörhet' },
+  { t: 'fhs', e: 'Futási szintek (runlevel)', h: '0: leállítás · 1: egyfelhasználós mód · 6: újraindítás · 2–5: disztribúciótól függ' },
+  { t: 'fhs', e: 'rwx számmal', h: 'r = 4, w = 2, x = 1; pl. 755 = rwxr-xr-x, 640 = rw-r-----' },
+
+  { t: 'wan', e: 'EIGRP adminisztratív távolsága', h: 'Belső: 90 · külső: 170' },
+  { t: 'wan', e: 'EIGRP multicast címe', h: '224.0.0.10 (IPv6: FF02::A)' },
+  { t: 'wan', e: 'EIGRP metrikája alapból', h: 'Legkisebb sávszélesség + összesített késleltetés (K1, K3)' },
+  { t: 'wan', e: 'Successor', h: 'A legjobb úton lévő szomszéd, bekerül az irányítótáblába' },
+  { t: 'wan', e: 'Feasible successor', h: 'Hurokmentes tartalék: a jelentett távolsága (RD) kisebb a mi FD-nknél' },
+  { t: 'wan', e: 'EIGRP Hello / Hold', h: '5 mp / 15 mp (lassú NBMA-linken 60 / 180)' },
+  { t: 'wan', e: 'Cisco soros alapbeágyazás', h: 'Cisco HDLC (nem Cisco eszközzel: PPP)' },
+  { t: 'wan', e: 'LCP', h: 'A PPP-link felépítése, egyeztetése, tesztelése, lebontása' },
+  { t: 'wan', e: 'NCP', h: 'Hálózati protokollonként (IPCP, IPv6CP) a beállítások egyeztetése' },
+  { t: 'wan', e: 'PAP és CHAP', h: 'PAP: jelszó titkosítatlanul, egyszer · CHAP: kihívás–válasz, MD5-hash, ismételhető' },
+  { t: 'wan', e: 'DTE és DCE', h: 'DTE: az ügyfél routere · DCE: modem, CSU/DSU – ez adja az órajelet' },
+  { t: 'wan', e: 'ZPF műveletek', h: 'inspect (állapottartó) · pass (csak egy irányba) · drop (eldob)' },
+  { t: 'wan', e: 'ZPF self zóna', h: 'Maga a router; a neki szóló forgalom alapból nincs szűrve' },
+  { t: 'wan', e: 'ACL elhelyezése', h: 'Normál: a célhoz közel · kiterjesztett: a forráshoz közel' }
 ];

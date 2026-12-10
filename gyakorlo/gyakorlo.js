@@ -383,7 +383,7 @@ function startRun(mode, items) {
         else if (shown && i === ans) state = 'bad';
         else if (!shown && i === ans) state = 'picked';
         return `<button class="answer" type="button" data-i="${i}"${state ? ` data-state="${state}"` : ''}${shown ? ' disabled' : ''}>
-          <kbd>${i + 1}</kbd><span>${esc(o)}</span></button>`;
+          <kbd>${i + 1}</kbd><span>${rich(o)}</span></button>`;
       }).join('')}</div>`;
     } else {
       const state = shown ? (isOk(run.idx) ? 'ok' : 'bad') : '';
@@ -396,7 +396,7 @@ function startRun(mode, items) {
 
     const feedback = shown ? `
       <div class="feedback" role="status">
-        <p class="feedback-title ${isOk(run.idx) ? 'ok' : 'bad'}">${isOk(run.idx) ? 'Helyes!' : `Nem jó. A megoldás: ${esc(item.solution)}`}</p>
+        <p class="feedback-title ${isOk(run.idx) ? 'ok' : 'bad'}">${isOk(run.idx) ? 'Helyes!' : `Nem jó. A megoldás: ${item.kind === 'mc' ? rich(item.solution) : esc(item.solution)}`}</p>
         ${item.m ? `<p>${rich(item.m)}</p>` : ''}
       </div>` : '';
 
@@ -409,7 +409,7 @@ function startRun(mode, items) {
         </div>
         <div class="panel">
           <p class="q-topic">${esc(item.tema === 'alhalo' ? 'Alhálózat-számítás' : temaNev(item.tema))}</p>
-          <h1 class="q-text">${esc(item.q)}</h1>
+          <h1 class="q-text">${rich(item.q)}</h1>
           ${item.prompt ? `<p class="q-prompt">Itt állsz: <span class="mono">${esc(item.prompt)}</span></p>` : ''}
           ${body}
           ${feedback}
@@ -484,9 +484,9 @@ function startRun(mode, items) {
                 const given = !answered(i) ? 'nem válaszoltál'
                   : (it.kind === 'mc' ? it.options[run.answers[i]] : run.answers[i]);
                 return `<div class="review-item">
-                  <p class="review-q">${esc(it.q)}</p>
-                  <p class="review-a">Te: <span class="bad">${esc(given)}</span></p>
-                  <p class="review-a">Helyes: <span class="ok${it.mono ? ' mono' : ''}">${esc(it.solution)}</span></p>
+                  <p class="review-q">${rich(it.q)}</p>
+                  <p class="review-a">Te: <span class="bad">${it.kind === 'mc' && answered(i) ? rich(given) : esc(given)}</span></p>
+                  <p class="review-a">Helyes: <span class="ok${it.mono ? ' mono' : ''}">${it.kind === 'mc' ? rich(it.solution) : esc(it.solution)}</span></p>
                   ${it.m ? `<p class="review-a">${rich(it.m)}</p>` : ''}
                 </div>`;
               }).join('')}
