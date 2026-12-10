@@ -13,6 +13,21 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
 ## [Kiadatlan]
 
 ### Új
+- **Windows Server, virtualizáció és felhő** a közös kérdésbankban és a jegyzetekben, saját
+  megfogalmazásban, általános szakmai tudásból (nem hivatalos feladatlapokból):
+  - **99 új kvízkérdés** rövid magyarázattal, 8 új gyakorlótémában, két új tárgycsoportban.
+    Szerverek – Windows: Windows Server: telepítés és kezelés (12) · Active Directory
+    és csoportházirend (14) · DNS, DHCP, fájlszerver (14). Felhő és virtualizáció:
+    Virtualizáció és konténerek (13) · Felhő: modellek és alapfogalmak (11) · Azure és AWS
+    szolgáltatások (12) · Felhő üzemeltetése (11) · DevOps és felhőbiztonság (12);
+  - a kérdések a Versenyben is megjelennek a rendszerüzemeltető témái között: a III. Hálózati
+    OS rész 125 → 178, a IV. Felhő rész 33 → 79 kérdésre bővült, összesen 488 kérdés van;
+  - **8 új jegyzet** két új tárgyban: Windows Server 1–3. (kiadások és kezelés; Active
+    Directory és GPO; DNS, DHCP, fájlszerver) · Virtualizáció és konténerek · Felhő 1–4.
+    (modellek; Azure és AWS; üzemeltetés; DevOps és biztonság). Mindegyik végén „Gyakorold
+    kvízzel” gomb;
+  - **42 új tanulókártya:** két új pakli (Windows Server és AD 18; Felhő és virtualizáció 18),
+    és 6 új port a Portszámok pakliban (Kerberos, LDAP, LDAPS, SMB, Global Catalog, WinRM).
 - **Jegyzetek és kérdések az órai anyagokból** (Linux-diák, Cisco-fejezetek, Cisco-jegyzet),
   saját megfogalmazásban:
   - **10 új jegyzet:** EIGRP · STP és EtherChannel · WAN-technológiák · Soros vonal és PPP ·

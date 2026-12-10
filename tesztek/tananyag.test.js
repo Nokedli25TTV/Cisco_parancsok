@@ -23,7 +23,7 @@ const VZ = betolt(
   ['RSZ_TEMAK', 'RSZ_KERDESEK', 'RSZ_SAJAT', 'VERSENY_KERDESEK']
 );
 
-const TARGYNEVEK = ['Hálózatok II.', 'Szerverek – Linux'];
+const TARGYNEVEK = ['Hálózatok II.', 'Szerverek – Linux', 'Szerverek – Windows', 'Felhő és virtualizáció'];
 const szovegei = (k) => [k.q, k.m, ...k.a];
 
 test('a közös témák egyediek, létező tárgyhoz és létező versenytémához tartoznak', () => {
@@ -91,6 +91,17 @@ test('a terminálfeladatok és a kártyák létező témákra mutatnak', () => {
   assert.ok(GY.ALHALO_KVIZTEMAK.every((id) => temak.has(id)));
   const paklik = new Set(GY.PAKLIK.map((p) => p.id));
   for (const c of GY.KARTYAK) assert.ok(paklik.has(c.t), `ismeretlen pakli: ${c.t}`);
+  for (const p of GY.PAKLIK) assert.ok(GY.KARTYAK.some((c) => c.t === p.id), `${p.id}: üres pakli`);
+  // a kártya azonosítója pakli|eleje, ehhez kötődik a haladás mentése
+  const kartyaIdk = GY.KARTYAK.map((c) => `${c.t}|${c.e}`);
+  assert.equal(new Set(kartyaIdk).size, kartyaIdk.length, 'ismétlődő kártya egy paklin belül');
+});
+
+test('minden közös tárgynak van jegyzettárgya', () => {
+  const nevek = new Set(GY.TARGYAK.map((t) => t.nev));
+  for (const targy of new Set(TANANYAG_TEMAK.map((t) => t.targy))) {
+    assert.ok(nevek.has(targy), `${targy}: nincs ilyen tárgy a jegyzetekben`);
+  }
 });
 
 test('a Verseny a közös kérdéseket a megadott rendszerüzemeltető témába sorolja', () => {

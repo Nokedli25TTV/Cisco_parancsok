@@ -444,21 +444,21 @@ jóváhagyás után kerül.
 **Állapot (2026-12-10):** az 1. lépés elkészült. Mivel a szimulációhoz mind a négy részből kell
 kérdés, a 2–4. lépésből is bekerült egy induló készlet. Utána az órai anyagokból (Linux-diák,
 Cisco-fejezetek, Cisco-jegyzet) készült egy közös kérdésbank (`kozos/tananyag-kerdesek.js`),
-amelyet a Gyakorló és a Verseny is használ. Jelenleg 389 kérdés van: 99 átvett, 127 saját
-versenykérdés és 163 közös.
+amelyet a Gyakorló és a Verseny is használ. Ebbe került a 2. és 3. lépés nagy része is: 99 új
+Windows Server-, virtualizációs és felhős kérdés 8 témában, mindegyikhez jegyzettel. Jelenleg
+488 kérdés van: 99 átvett, 127 saját versenykérdés és 262 közös.
 
 | Rész | Kérdés | Cél |
 |---|---:|---:|
 | I. Alapismeretek | 69 | ~90 |
 | II. Hálózatok (ebből közös: EIGRP 18, STP és EtherChannel 15, WAN 14, PPP 16, ACL és tűzfal 19) | 162 | ~130 |
-| III. Hálózati OS (Windows Server 21, Linux 96, virtualizáció 8) | 125 | ~120 |
-| IV. Felhő | 33 | ~70 |
+| III. Hálózati OS (Windows Server és AD 61, Linux 96, virtualizáció 21) | 178 | ~120 |
+| IV. Felhő (modellek 19, szolgáltatások 21, üzemeltetés 19, DevOps és biztonság 20) | 79 | ~70 |
 
 A próbaverseny a részeken belül témánként felváltva húz, ezért a sok Linux-kérdés nem szorítja ki
 a Windows Servert és a virtualizációt. Még hátravan: a párosításos és a kiegészítős feladattípus, a
-szakmai angol, a Windows Server-, a virtualizációs és a felhős kérdések bővítése, a gyakorló régebbi
-linuxos kérdéseinek (Linux 1–3., parancsok) bekötése, valamint az alapismeretek bővítése a
-célszámig.
+szakmai angol, a gyakorló régebbi linuxos kérdéseinek (Linux 1–3., parancsok) bekötése, valamint az
+alapismeretek bővítése a célszámig.
 
 ---
 

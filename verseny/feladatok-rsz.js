@@ -19,8 +19,9 @@
  * RSZ_RESZEK:  { id, rom, nev, db }  – db: ennyi kérdés kerül a teljes próbába
  * RSZ_TEMAK:   { id: '<rész>-…', resz, nev }
  * RSZ_ATVETEL: az infokommunikációs bankból átvett témák → rendszerüzemeltetői téma
- * A tananyagokból írt közös kérdések (EIGRP, PPP, tűzfal, Linux 4–8. …) témáját
- * a TANANYAG_TEMAK `rsz` mezője adja meg (kozos/tananyag-kerdesek.js).
+ * A közös kérdések (EIGRP, PPP, tűzfal, Linux 4–8., Windows Server,
+ * virtualizáció, felhő …) témáját a TANANYAG_TEMAK `rsz` mezője adja meg
+ * (kozos/tananyag-kerdesek.js).
  * RSZ_SAJAT:   új kérdések, ugyanabban az alakban, mint a feladatok.js-ben
  *   { id: '<rész>-NNN', t: 'téma id', q, a: ['JÓ', …], m, jo? }
  *   – az ELSŐ `jo` darab válasz a helyes (alapból 1), megjelenítéskor keveredik

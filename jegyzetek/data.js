@@ -29,6 +29,8 @@
 const TARGYAK = [
   { id: 'halozat', nev: 'Hálózatok II.' },
   { id: 'szerver', nev: 'Szerverek – Linux' },
+  { id: 'windows', nev: 'Szerverek – Windows' },
+  { id: 'felho',   nev: 'Felhő és virtualizáció' },
   { id: 'hpiot',   nev: 'Hálózat programozása és IoT' },
   { id: 'ikt',     nev: 'IKT projektmunka II.' }
 ];
@@ -1630,6 +1632,753 @@ ls -l jelentes.txt          # ellenőrzés`],
             'Adj új jelszót: `passwd`.',
             'Írd ki a lemezre a változást (`sync`), csatold vissza csak olvashatóra (`mount -o remount,ro /`), és indítsd újra a gépet.'
           ]]
+        ]
+      }
+    ]
+  },
+
+  /* =====================================================================
+   * SZERVEREK – WINDOWS
+   * ===================================================================== */
+  {
+    id: 'windows-server',
+    targy: 'windows',
+    cim: 'Windows Server 1. – Kiadások, telepítés, kezelés',
+    leiras: 'Melyik kiadás mire jó, mi a Server Core, hogyan telepítünk szerepköröket, és milyen eszközökkel kezeljük, figyeljük, mentjük a szervert.',
+    tema: 'win-server',
+    reszek: [
+      {
+        cim: 'Kiadások és licencelés',
+        blokkok: [
+          ['table', ['Kiadás', 'Mire való', 'Virtualizációs jog'], [
+            ['Standard', 'Kevés virtuális géppel vagy fizikai gépen futó szerver', 'licencenként **2** Windows Server VM'],
+            ['Datacenter', 'Erősen virtualizált környezet, fejlett tárolási és hálózati funkciók (pl. Storage Spaces Direct)', '**korlátlan** Windows Server VM'],
+            ['Essentials', 'Kisvállalat, kevés felhasználó', 'korlátozott']
+          ]],
+          ['ul', [
+            'A licenc **magalapú**: a fizikai processzormagok után fizetünk, processzoronként legalább 8, szerverenként legalább 16 magra.',
+            'Ezen felül minden felhasználónak vagy eszköznek, amely a szervert használja, **ügyfél-hozzáférési licenc (CAL)** kell.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Telepítési módok',
+        blokkok: [
+          ['table', ['Mód', 'Jellemző'], [
+            ['Asztali élmény (Desktop Experience)', 'Teljes grafikus felület, könnyebb kezdeni vele'],
+            ['Server Core', 'Nincs asztal, csak parancssor: **kisebb támadási felület**, kevesebb frissítés és újraindítás, kevesebb erőforrás']
+          ]],
+          ['p', 'Server Core-on az első beállításokat (gépnév, IP-cím, tartományba léptetés, frissítések, távoli elérés) a `sconfig` menüje adja, a többit PowerShellből vagy távolról, grafikus eszközökkel végezzük.'],
+          ['key', 'A Server Core nem „butább” szerver: ugyanazokat a szerepköröket futtatja, csak a helyi grafikus felület hiányzik. Éles szervernek ez az ajánlott mód.']
+        ]
+      },
+      {
+        cim: 'Szerepkörök és szolgáltatások',
+        blokkok: [
+          ['ul', [
+            '**Szerepkör (role)**: a szerver fő feladata a hálózat felé, pl. AD DS, DNS, DHCP, fájlszerver, IIS (webszerver), Hyper-V, WSUS, WDS.',
+            '**Szolgáltatás (feature)**: kiegészítő képesség, pl. BitLocker, feladatátvételi fürt (Failover Clustering), Windows Server Backup, .NET.'
+          ]],
+          ['code', 'PowerShell', `# mi van telepítve, és mi telepíthető
+Get-WindowsFeature
+# DHCP-szerepkör a kezelőeszközeivel együtt
+Install-WindowsFeature DHCP -IncludeManagementTools
+# eltávolítás
+Uninstall-WindowsFeature Web-Server`]
+        ]
+      },
+      {
+        cim: 'Távoli kezelés',
+        blokkok: [
+          ['table', ['Eszköz', 'Mire jó'], [
+            ['Kiszolgálókezelő (Server Manager)', 'Több szerver szerepkörei, állapota egy helyen'],
+            ['Windows Admin Center', 'Böngészős kezelőfelület, Server Core-hoz is'],
+            ['RSAT', 'A grafikus kezelőeszközök (pl. AD-felhasználók, DNS, DHCP) egy Windows-kliensen'],
+            ['PowerShell-távelérés (WinRM)', 'Parancsok távoli futtatása, TCP **5985** (HTTP) és **5986** (HTTPS)'],
+            ['Távoli asztal (RDP)', 'Teljes asztal távolról, TCP **3389**']
+          ]],
+          ['code', 'PowerShell', `# interaktív munkamenet egy távoli szerveren
+Enter-PSSession -ComputerName SRV01
+# ugyanaz a parancs több szerveren egyszerre
+Invoke-Command -ComputerName SRV01, SRV02 -ScriptBlock { Get-Service Spooler }`]
+        ]
+      },
+      {
+        cim: 'Figyelés és hibakeresés',
+        blokkok: [
+          ['ul', [
+            '**Eseménynapló (Event Viewer)**: Rendszer, Alkalmazás és Biztonsági napló. A biztonsági naplóban a **4624** sikeres, a **4625** sikertelen bejelentkezés.',
+            '**Szolgáltatások**: `Get-Service`, `Restart-Service`, vagy a services.msc.',
+            '**Sérült rendszerfájlok**: `sfc /scannow` ellenőrzi és javítja őket.',
+            '**Frissítések központilag**: a **WSUS** letölti és jóváhagyás után kiosztja a frissítéseket a gépeknek.',
+            '**Telepítés hálózatról**: a **WDS** PXE-vel, hálózati rendszerindítással telepít operációs rendszert.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Tárolás, mentés, magas rendelkezésre állás',
+        blokkok: [
+          ['ul', [
+            '**NTFS**: az általános fájlrendszer, jogosultságokkal, tömörítéssel, titkosítással.',
+            '**ReFS**: nagy kötetekhez és virtuálisgép-tárhoz; javítja az adatsérülést, de például a rendszerindító kötetre nem jó.',
+            '**Tárolóhelyek (Storage Spaces)**: több lemezből készít tárolókészletet, tükrözéssel vagy paritással.',
+            '**BitLocker**: teljes kötet titkosítása, a kulcs a TPM-ben; a helyreállítási kulcsot biztonságos helyre kell menteni.',
+            '**Windows Server Backup** (`wbadmin`): teljes, kötet- vagy rendszerállapot-mentés.',
+            '**Feladatátvételi fürt (Failover Clustering)**: ha egy csomópont kiesik, a szolgáltatás egy másikon fut tovább.'
+          ]],
+          ['code', 'Parancssor', `# a C: kötet és a rendszerállapot mentése az E: lemezre
+wbadmin start backup -backupTarget:E: -include:C: -allCritical -quiet
+# a mentések listája
+wbadmin get versions`]
+        ]
+      }
+    ]
+  },
+  {
+    id: 'active-directory',
+    targy: 'windows',
+    cim: 'Windows Server 2. – Active Directory és csoportházirend',
+    leiras: 'Tartomány, fa, erdő és OU; tartományvezérlők, FSMO-szerepek, Kerberos; felhasználók és csoportok; a csoportházirend működése és hibakeresése.',
+    tema: 'win-ad',
+    reszek: [
+      {
+        cim: 'Alapfogalmak',
+        blokkok: [
+          ['p', 'Az **Active Directory tartományi szolgáltatás (AD DS)** központi címtár: itt vannak a felhasználók, a számítógépek, a csoportok és a házirendek. A gépek a tartományba lépve a tartományvezérlőtől kérik a hitelesítést és a beállításokat.'],
+          ['table', ['Fogalom', 'Jelentés'], [
+            ['Tartomány (domain)', 'Közös címtár, közös hitelesítés és házirend, pl. ceg.local'],
+            ['Fa (tree)', 'Összefüggő DNS-nevű tartományok, pl. ceg.local és budapest.ceg.local'],
+            ['Erdő (forest)', 'Egy vagy több fa közös sémával és közös globális katalógussal (Global Catalog); ez a legkülső biztonsági határ'],
+            ['Szervezeti egység (OU)', 'Mappa a tartományon belül: ide rendezzük a fiókokat, ehhez köthetünk GPO-t, és erre delegálhatunk kezelési jogot'],
+            ['Tartományvezérlő (DC)', 'Az AD DS-t futtató szerver; a DC-k egymás között replikálják a címtárat']
+          ]],
+          ['key', 'Az AD a **DNS-re** épül: a kliensek SRV-rekordok alapján találják meg a tartományvezérlőt. Ha a kliens nem a tartomány DNS-szerverét használja, nem tud belépni a tartományba.']
+        ]
+      },
+      {
+        cim: 'Tartományvezérlők és FSMO-szerepek',
+        blokkok: [
+          ['p', 'A DC-k egyenrangúak (több főkiszolgálós replikáció), de öt feladatot egyszerre csak egy-egy DC láthat el. Ezek az **FSMO-szerepek**:'],
+          ['table', ['Szerep', 'Szint', 'Feladat'], [
+            ['Sémafőkiszolgáló', 'erdő', 'a séma (objektumtípusok) módosítása'],
+            ['Tartománynév-főkiszolgáló', 'erdő', 'tartományok hozzáadása, eltávolítása'],
+            ['RID-főkiszolgáló', 'tartomány', 'azonosító-tartományok kiosztása a DC-knek az új objektumokhoz'],
+            ['PDC-emulátor', 'tartomány', 'időforrás, jelszóváltások és fiókzárolások elsődleges helye'],
+            ['Infrastruktúra-főkiszolgáló', 'tartomány', 'más tartományok objektumaira mutató hivatkozások frissítése']
+          ]],
+          ['ul', [
+            '**Global Catalog (GC)**: az erdő összes objektumának részleges másolata; kell a kereséshez és a több tartományos bejelentkezéshez. Portja TCP **3268**.',
+            '**Csak olvasható DC (RODC)**: kevéssé védett telephelyre (pl. fiókiroda); alapból nem tárolja a jelszavakat, és rajta nem lehet módosítani a címtárat.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Hitelesítés: Kerberos és LDAP',
+        blokkok: [
+          ['ul', [
+            '**Kerberos** (port 88): jegyalapú hitelesítés. A kliens a DC-től kap jegyet, és azzal fér hozzá a szolgáltatásokhoz, a jelszó nem megy át a hálózaton.',
+            'A Kerberos érzékeny az időre: legfeljebb **5 perc** eltérés megengedett. A tartomány gépei a DC-től, végső soron a PDC-emulátortól veszik az időt.',
+            '**LDAP** (389) a címtár lekérdezésére és módosítására; titkosítva **LDAPS** (636).'
+          ]],
+          ['key', 'Ha valaki nem tud belépni, és a hiba szerint az idő vagy a jegy a gond, először az órát nézd meg: `w32tm /query /status`.']
+        ]
+      },
+      {
+        cim: 'Felhasználók és csoportok',
+        blokkok: [
+          ['table', ['Csoport', 'Kiket tartalmazhat', 'Hol használható'], [
+            ['Globális', 'a saját tartománya fiókjait', 'az egész erdőben'],
+            ['Tartományi helyi', 'bárkit az erdőből', 'csak a saját tartományában'],
+            ['Univerzális', 'bárkit az erdőből', 'az egész erdőben']
+          ]],
+          ['ul', [
+            '**Biztonsági csoport**: jogosultság adható rá. **Terjesztési csoport**: csak levelezőlista.',
+            '**AGDLP**: a fiókokat (**A**ccounts) **G**lobális csoportba tesszük, azt **D**omain **L**ocal (tartományi helyi) csoportba, és a jogot (**P**ermission) ez utóbbi kapja. Így a jogokat ritkán, a tagságokat gyakran kell módosítani.'
+          ]],
+          ['code', 'PowerShell (ActiveDirectory modul)', `New-ADUser -Name "Kiss Anna" -SamAccountName kanna -Path "OU=Diakok,DC=ceg,DC=local" -AccountPassword (Read-Host -AsSecureString) -Enabled $true
+Add-ADGroupMember -Identity "GG_Diakok" -Members kanna
+# zárolt fiókok keresése és feloldása
+Search-ADAccount -LockedOut
+Unlock-ADAccount -Identity kanna`]
+        ]
+      },
+      {
+        cim: 'Csoportházirend (GPO)',
+        blokkok: [
+          ['p', 'A **csoportházirend-objektum (GPO)** beállítások csomagja (pl. jelszószabály, meghajtócsatolás, szoftvertelepítés, tűzfal), amelyet telephelyhez, tartományhoz vagy OU-hoz kapcsolunk. A beállítások egy része a **számítógépre**, más része a **felhasználóra** vonatkozik.'],
+          ['ol', [
+            '**L**ocal – a gép helyi házirendje',
+            '**S**ite – telephely',
+            '**D**omain – tartomány',
+            '**OU** – szervezeti egység (a szülőtől a gyermek felé)'
+          ]],
+          ['ul', [
+            'Ütközésnél a **később feldolgozott nyer**, vagyis a fiókhoz legközelebbi OU-é.',
+            '**Block Inheritance**: az OU nem örököl GPO-t felülről. **Enforced**: a GPO ezen is átjut, és alsóbb szinten nem írható felül.',
+            'A beépített **Computers** és **Users** tároló nem OU, ehhez nem köthető GPO. Ezért érdemes az új gépeket a `redircmp` paranccsal egy OU-ba irányítani.',
+            'A tartományi **jelszóházirend** a tartományszintű GPO-ból (Default Domain Policy) érvényes. Csoportonként eltérő szabályt jelszóbeállítási objektummal (PSO) lehet adni.',
+            'A gépek indításkor, a felhasználók belépéskor kapják meg a házirendet, utána nagyjából **90 percenként** (véletlen eltolással) frissül.'
+          ]],
+          ['code', 'Parancssor', `gpupdate /force     # a házirend azonnali frissítése
+gpresult /r         # mely GPO-k érvényesek a gépre és a felhasználóra
+gpresult /h jelentes.html   # részletes jelentés`]
+        ]
+      },
+      {
+        cim: 'Tartomány létrehozása',
+        blokkok: [
+          ['code', 'PowerShell', `# 1. az AD DS szerepkör telepítése
+Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
+# 2. új erdő és tartomány; a DNS-szerver is települ
+Install-ADDSForest -DomainName ceg.local -InstallDns
+# kliensen: belépés a tartományba
+Add-Computer -DomainName ceg.local -Restart`],
+          ['key', 'Előtte a szervernek legyen **statikus IP-címe**, és a DNS-beállítása mutasson saját magára (vagy egy meglévő DC-re).']
+        ]
+      }
+    ]
+  },
+  {
+    id: 'windows-halozati-szolgaltatasok',
+    targy: 'windows',
+    cim: 'Windows Server 3. – DNS, DHCP, fájlszerver',
+    leiras: 'DNS-zónák és -rekordok, a DHCP működése és beállítása, fájlmegosztás NTFS- és megosztási jogokkal, árnyékmásolat és FSRM.',
+    tema: 'win-szolg',
+    reszek: [
+      {
+        cim: 'DNS',
+        blokkok: [
+          ['table', ['Rekord', 'Mire mutat'], [
+            ['A / AAAA', 'névhez IPv4 / IPv6 cím'],
+            ['CNAME', 'álnév egy másik névre'],
+            ['MX', 'a tartomány levelezőszervere'],
+            ['PTR', 'fordított keresés: címhez név'],
+            ['SRV', 'szolgáltatás helye, pl. hol a tartományvezérlő (_ldap._tcp)'],
+            ['NS / SOA', 'a zóna névszerverei / a zóna fő adatai']
+          ]],
+          ['ul', [
+            '**Elsődleges zóna**: írható példány. **Másodlagos zóna**: csak olvasható másolat, zónaátvitellel frissül.',
+            '**AD-integrált zóna**: a zóna az AD-ben tárolódik, a DC-k replikálják, és biztonságos dinamikus frissítést tud.',
+            '**Továbbító (forwarder)**: amit a szerver nem tud, azt egy másik DNS-szervertől (pl. az internetszolgáltatóétól) kérdezi meg. A **feltételes továbbító** csak egy megadott tartomány kérdéseit küldi tovább.',
+            'Ha nincs továbbító, a szerver a **gyökérkiszolgálóktól (root hints)** indulva maga keresi meg a választ.'
+          ]],
+          ['code', 'Kliensen', `nslookup srv01.ceg.local
+Resolve-DnsName ceg.local -Type SRV
+ipconfig /displaydns    # a gyorsítótár tartalma
+ipconfig /flushdns      # a gyorsítótár ürítése`]
+        ]
+      },
+      {
+        cim: 'DHCP',
+        blokkok: [
+          ['p', 'A kliens négy lépésben kap címet: **Discover → Offer → Request → Acknowledge** (DORA). A Discover szórás, ezért a router alapból nem engedi át.'],
+          ['ul', [
+            '**Hatókör (scope)**: a kiosztható címtartomány egy alhálózathoz.',
+            '**Kizárás (exclusion)**: a tartomány része, amelyet a szerver nem oszt ki (pl. a statikus című nyomtatóknak).',
+            '**Foglalás (reservation)**: egy MAC-címnek mindig ugyanaz a cím jár.',
+            '**Beállítások (options)**: 003 alapértelmezett átjáró, 006 DNS-kiszolgálók, 015 DNS-tartománynév.',
+            'Tartományban a DHCP-szervert az AD-ben **engedélyezni (authorize)** kell, különben nem oszt címet. Ez védi a hálózatot a véletlenül elindított szervertől.',
+            'Másik alhálózatból **DHCP-továbbítóval** érhető el a szerver: Cisco routeren `ip helper-address 10.0.0.10` az interfészen.',
+            '**DHCP-feladatátvétel (failover)**: két szerver közösen szolgálja ki a hatókört, terheléselosztó vagy készenléti módban.'
+          ]],
+          ['code', 'PowerShell', `Add-DhcpServerInDC -DnsName srv01.ceg.local -IPAddress 10.0.0.10
+Add-DhcpServerv4Scope -Name "Iroda" -StartRange 10.0.10.1 -EndRange 10.0.10.254 -SubnetMask 255.255.255.0
+Add-DhcpServerv4ExclusionRange -ScopeId 10.0.10.0 -StartRange 10.0.10.1 -EndRange 10.0.10.20
+Set-DhcpServerv4OptionValue -ScopeId 10.0.10.0 -Router 10.0.10.1 -DnsServer 10.0.0.10 -DnsDomain ceg.local`]
+        ]
+      },
+      {
+        cim: 'Fájlmegosztás és jogosultságok',
+        blokkok: [
+          ['table', ['', 'Megosztási jog', 'NTFS-jog'], [
+            ['Mikor számít', 'csak hálózaton át', 'helyben és hálózaton át is'],
+            ['Szintjei', 'Olvasás, Módosítás, Teljes hozzáférés', 'részletes (Olvasás, Írás, Módosítás, Teljes hozzáférés stb.)'],
+            ['Öröklődés', 'nincs', 'van, a szülőmappától']
+          ]],
+          ['key', 'Hálózaton át a megosztási és az NTFS-jog közül a **szigorúbb** érvényes. A **tiltás (Deny)** mindig erősebb az engedélynél. Bevett gyakorlat: megosztási jog a hitelesített felhasználóknak, a finomhangolás NTFS-jogokkal.'],
+          ['ul', [
+            'Ha egy fájlt **másolunk**, vagy másik kötetre **mozgatunk**, a célmappa jogait örökli. Ugyanazon a köteten belüli mozgatásnál a jogai maradnak.',
+            'A `$` végű megosztás (pl. `Titkos$`) **rejtett**: nem látszik a listában, de a pontos névvel elérhető. A C$ és az ADMIN$ adminisztratív megosztás.',
+            'A Windows fájlmegosztás protokollja az **SMB**, portja TCP **445**. Az elavult SMB1-et ki kell kapcsolni.'
+          ]],
+          ['code', 'PowerShell és parancssor', `New-SmbShare -Name Adatok -Path D:\\Adatok -ChangeAccess "CEG\\Dolgozok"
+Get-SmbShare
+# NTFS-jogok megtekintése és módosítása
+icacls D:\\Adatok
+icacls D:\\Adatok /grant "CEG\\Dolgozok:(OI)(CI)M"`]
+        ]
+      },
+      {
+        cim: 'Árnyékmásolat, FSRM, DFS',
+        blokkok: [
+          ['ul', [
+            '**Árnyékmásolat (Shadow Copies)**: időzített pillanatképek a kötetről; a felhasználó maga állíthatja vissza egy fájl korábbi verzióját (Előző verziók fül). Nem helyettesíti a mentést.',
+            '**FSRM** (fájlkiszolgálói erőforrás-kezelő): **kvóta** (kemény vagy csak figyelmeztető), **fájlszűrés** (pl. tiltott .mp4 vagy .exe) és tárolási jelentések.',
+            '**DFS-névtér**: több szerver megosztásait egyetlen közös útvonal alá fogja össze, pl. `\\\\ceg.local\\Adatok`. A **DFS-replikáció** a mappák tartalmát szinkronizálja a szerverek között.'
+          ]]
+        ]
+      }
+    ]
+  },
+
+  /* =====================================================================
+   * FELHŐ ÉS VIRTUALIZÁCIÓ
+   * ===================================================================== */
+  {
+    id: 'virtualizacio',
+    targy: 'felho',
+    cim: 'Virtualizáció és konténerek',
+    leiras: 'Hipervizorok, Hyper-V és VirtualBox hálózati módjai, virtuális lemezek és pillanatképek, vállalati virtualizáció, Docker-alapok.',
+    tema: 'virt',
+    reszek: [
+      {
+        cim: 'Miért virtualizálunk?',
+        blokkok: [
+          ['ul', [
+            '**Konszolidáció**: egy fizikai gépen sok szerver, jobb kihasználtság, kevesebb áram és hely.',
+            '**Elkülönítés**: ha egy virtuális gép (VM) összeomlik, a többi fut tovább.',
+            '**Gyors telepítés és visszaállítás**: sablonból percek alatt új gép, pillanatképpel visszaléphetünk.',
+            '**Hordozhatóság**: a VM fájlként költöztethető másik gazdagépre.'
+          ]],
+          ['p', 'A processzornak támogatnia kell a hardveres virtualizációt (Intel **VT-x**, AMD **AMD-V**), és ezt a BIOS/UEFI-ben gyakran külön be kell kapcsolni.']
+        ]
+      },
+      {
+        cim: 'Hipervizortípusok',
+        blokkok: [
+          ['table', ['Típus', 'Hol fut', 'Példa', 'Jellemző felhasználás'], [
+            ['1. típus (bare-metal)', 'közvetlenül a hardveren', 'Hyper-V, VMware ESXi, KVM, Proxmox', 'szerverek, adatközpont'],
+            ['2. típus (hosted)', 'egy operációs rendszeren, programként', 'VirtualBox, VMware Workstation', 'tanulás, tesztelés, asztali gép']
+          ]]
+        ]
+      },
+      {
+        cim: 'Hyper-V',
+        blokkok: [
+          ['table', ['Virtuális kapcsoló', 'Ki kit ér el'], [
+            ['Külső (External)', 'a VM-ek a fizikai hálózatot is, a fizikai hálókártyán át'],
+            ['Belső (Internal)', 'a VM-ek egymást és a gazdagépet'],
+            ['Privát (Private)', 'csak a VM-ek egymást']
+          ]],
+          ['ul', [
+            '**1. generáció**: BIOS, IDE, régi rendszerekhez. **2. generáció**: UEFI, Secure Boot, SCSI-ről vagy hálózatról indul; Windows 11-hez ez és virtuális TPM kell.',
+            'Lemezformátum: **VHDX**. **Dinamikusan bővülő**: csak a tényleges adat foglal helyet. **Rögzített méretű**: azonnal lefoglalja a teljes méretet, kiszámíthatóbb. **Különbséglemez**: egy szülőlemez változásait tárolja.',
+            '**Dinamikus memória**: a VM a minimum és a maximum között annyi RAM-ot kap, amennyire szüksége van.',
+            '**Ellenőrzőpont (checkpoint)**: a Hyper-V neve a pillanatképre.'
+          ]],
+          ['code', 'PowerShell', `New-VMSwitch -Name Kulso -NetAdapterName Ethernet -AllowManagementOS $true
+New-VM -Name SRV02 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath D:\\VM\\SRV02.vhdx -NewVHDSizeBytes 60GB -SwitchName Kulso
+Start-VM SRV02
+Checkpoint-VM -Name SRV02 -SnapshotName "frissites-elott"`]
+        ]
+      },
+      {
+        cim: 'VirtualBox hálózati módjai',
+        blokkok: [
+          ['table', ['Mód', 'Internet', 'Kivel van kapcsolatban'], [
+            ['NAT (alapértelmezett)', 'igen', 'kívülről, a gazdagépről is csak porttovábbítással érhető el; a VM-ek egymást nem látják'],
+            ['NAT-hálózat', 'igen', 'mint a NAT, de az ugyanazon NAT-hálózat VM-jei egymást is elérik'],
+            ['Hidalt (Bridged)', 'igen', 'a fizikai hálózat tagja, saját IP-címmel: bárki eléri'],
+            ['Csak gazda (Host-only)', 'nem', 'a gazdagép és a többi csak gazda módú VM'],
+            ['Belső hálózat (Internal)', 'nem', 'csak az azonos nevű belső hálózat VM-jei, a gazdagép sem']
+          ]]
+        ]
+      },
+      {
+        cim: 'Pillanatkép és mentés',
+        blokkok: [
+          ['p', 'A **pillanatkép (snapshot)** rögzíti a VM lemezének (és akár memóriájának) állapotát, hogy egy kockázatos lépés (pl. frissítés) után vissza lehessen lépni.'],
+          ['key', 'A pillanatkép **nem mentés**: a gép eredeti lemezére épül, ugyanazon a tárolón van. Ha a tároló meghibásodik, a pillanatkép is elvész. A sok, régóta őrzött pillanatkép ráadásul lassítja a gépet.']
+        ]
+      },
+      {
+        cim: 'Vállalati virtualizáció',
+        blokkok: [
+          ['ul', [
+            '**VMware vSphere**: az ESXi a hipervizor, a **vCenter** a sok gazdagép központi kezelője.',
+            '**Élő áttelepítés (vMotion, Hyper-V Live Migration)**: a futó VM leállás nélkül költözik másik gazdagépre, pl. karbantartás előtt.',
+            '**Magas rendelkezésre állás (HA)**: ha egy gazdagép kiesik, a VM-jei egy másikon újraindulnak. A **DRS** a terhelést osztja el a gazdagépek között.',
+            '**Túlfoglalás (overcommitment)**: több virtuális processzort vagy memóriát osztunk ki, mint amennyi fizikailag van. Mértékkel hasznos, túlzásba víve minden VM lassul.',
+            '**P2V**: fizikai gépből virtuális gép (pl. Disk2vhd, vCenter Converter).',
+            '**VDI**: a felhasználók asztali gépei VM-ként futnak az adatközpontban, és távolról érik el őket.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Konténerek és Docker',
+        blokkok: [
+          ['table', ['', 'Virtuális gép', 'Konténer'], [
+            ['Kernel', 'saját, teljes operációs rendszerrel', 'a gazdagépé, közös'],
+            ['Méret', 'gigabájtok', 'jellemzően megabájtok'],
+            ['Indulás', 'perc(ek)', 'másodperc(ek)'],
+            ['Elkülönítés', 'erős', 'gyengébb (közös kernel)']
+          ]],
+          ['ul', [
+            '**Image**: csak olvasható sablon (pl. nginx). **Konténer**: az image egy futó példánya. **Registry**: image-tár, pl. Docker Hub.',
+            'A konténer saját fájlrendszere a konténerrel együtt törlődik. A megőrzendő adat **kötetre (volume)** kerüljön.',
+            'A **Dockerfile** leírja, hogyan épül fel egy image; a **Docker Compose** egy YAML-fájlban több, együttműködő konténert ír le.'
+          ]],
+          ['code', 'Linux terminál', `docker run -d --name web -p 8080:80 nginx   # gazda 8080 → konténer 80
+docker ps                    # futó konténerek
+docker logs web              # a konténer kimenete
+docker exec -it web bash     # shell a konténerben
+docker run -d -v adatok:/var/lib/mysql -e MYSQL_ROOT_PASSWORD=titok mysql
+docker build -t sajatapp .   # image építése a Dockerfile-ból
+docker stop web && docker rm web`]
+        ]
+      }
+    ]
+  },
+  {
+    id: 'felho-alapok',
+    targy: 'felho',
+    cim: 'Felhő 1. – Modellek és alapfogalmak',
+    leiras: 'Mitől felhő a felhő, IaaS, PaaS és SaaS, a megosztott felelősség, telepítési modellek, költségek, régiók és a felhőbe költözés.',
+    tema: 'felho-modell',
+    reszek: [
+      {
+        cim: 'Mitől felhő? (NIST)',
+        blokkok: [
+          ['ol', [
+            '**Igény szerinti önkiszolgálás**: emberi közreműködés nélkül, pár kattintással kapunk erőforrást.',
+            '**Széles körű hálózati elérés**: interneten, szabványos eszközökről érhető el.',
+            '**Erőforrás-összevonás**: a hardveren sok ügyfél osztozik (több bérlős, multi-tenant működés).',
+            '**Gyors rugalmasság (elasticity)**: az erőforrás igény szerint nő és csökken, akár automatikusan.',
+            '**Mért szolgáltatás**: a használatot mérik, és aszerint fizetünk.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Szolgáltatási modellek',
+        blokkok: [
+          ['table', ['Modell', 'Mit kapunk', 'Példa'], [
+            ['IaaS', 'virtuális gépet, hálózatot, tárhelyet; az operációs rendszertől felfelé minden a miénk', 'Azure Virtual Machines, Amazon EC2'],
+            ['PaaS', 'kész futtatókörnyezetet; csak az alkalmazás és az adat a miénk', 'Azure App Service, Azure SQL Database, Amazon RDS'],
+            ['SaaS', 'kész, használható szoftvert', 'Microsoft 365, Gmail, Salesforce'],
+            ['FaaS (szerver nélküli)', 'egy függvény fut eseményre, futásidő szerint fizetünk', 'Azure Functions, AWS Lambda']
+          ]]
+        ]
+      },
+      {
+        cim: 'Megosztott felelősség',
+        blokkok: [
+          ['table', ['Ki felel érte?', 'Helyszíni', 'IaaS', 'PaaS', 'SaaS'], [
+            ['Adat, fiókok, hozzáférések', 'ügyfél', 'ügyfél', 'ügyfél', 'ügyfél'],
+            ['Alkalmazás', 'ügyfél', 'ügyfél', 'ügyfél', 'szolgáltató'],
+            ['Operációs rendszer, hálózati szabályok', 'ügyfél', 'ügyfél', 'szolgáltató', 'szolgáltató'],
+            ['Hipervizor, hardver', 'ügyfél', 'szolgáltató', 'szolgáltató', 'szolgáltató'],
+            ['Adatközpont fizikai védelme', 'ügyfél', 'szolgáltató', 'szolgáltató', 'szolgáltató']
+          ]],
+          ['key', 'Az **adat, a fiókok és a hozzáférések** minden modellben az ügyfélé. Ha valaki gyenge jelszóval és MFA nélkül hagy egy SaaS-fiókot, azért nem a szolgáltató felel.']
+        ]
+      },
+      {
+        cim: 'Telepítési modellek',
+        blokkok: [
+          ['table', ['Modell', 'Jellemző'], [
+            ['Nyilvános (public)', 'a szolgáltató erőforrásain sok ügyfél osztozik (Azure, AWS, Google Cloud)'],
+            ['Privát (private)', 'egyetlen szervezeté, saját adatközpontban vagy szolgáltatónál'],
+            ['Közösségi (community)', 'hasonló igényű szervezetek közös felhője'],
+            ['Hibrid (hybrid)', 'nyilvános felhő és saját infrastruktúra összekötve'],
+            ['Több felhő (multicloud)', 'egyszerre több nyilvános felhőszolgáltató']
+          ]]
+        ]
+      },
+      {
+        cim: 'Költség és kockázat',
+        blokkok: [
+          ['ul', [
+            '**CapEx → OpEx**: a saját hardver előre kifizetett beruházása (CapEx) helyett folyamatos, használatarányos működési költség (OpEx).',
+            '**Használatarányos díj (pay-as-you-go)**: csak azért fizetünk, amit használunk, ezért a nem használt erőforrást le kell állítani vagy törölni.',
+            '**Méretgazdaságosság**: a szolgáltató tömegesen vásárol, ezért olcsóbban üzemeltet, mint egy kis cég.',
+            '**Szolgáltatófüggés (vendor lock-in)**: ha egy szolgáltató egyedi szolgáltatásaira építünk, nehéz elköltözni. Csökkenti a nyílt szabvány, a konténer és a Terraform.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Régió, zóna, perem',
+        blokkok: [
+          ['ul', [
+            '**Régió**: egy földrajzi terület adatközpontjai (pl. Nyugat-Európa). A választásnál számít a **jog** (az adat maradjon az EU-ban), a **késleltetés**, az **ár** és az **elérhető szolgáltatások**.',
+            '**Rendelkezésre állási zóna**: egy régión belül külön épület, külön áram és hűtés.',
+            '**Peremhálózati számítás (edge computing)**: az adatot a keletkezése közelében dolgozzuk fel (gyár, IoT-átjáró), így kisebb a késleltetés és kevesebb adatot kell továbbítani.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Felhőbe költözés',
+        blokkok: [
+          ['table', ['Módszer', 'Lényege'], [
+            ['Áthelyezés (lift and shift, rehost)', 'a szervereket változatlanul, VM-ként visszük át; gyors, de nem használja ki a felhőt'],
+            ['Átalakítás (replatform)', 'kis módosítás, pl. saját adatbázis-szerver helyett PaaS-adatbázis'],
+            ['Újratervezés (refactor)', 'az alkalmazást felhőnatívra írjuk át (konténerek, szerver nélküli függvények)'],
+            ['Csere (replace)', 'a saját alkalmazás helyett kész SaaS']
+          ]]
+        ]
+      }
+    ]
+  },
+  {
+    id: 'azure-aws',
+    targy: 'felho',
+    cim: 'Felhő 2. – Azure és AWS szolgáltatások',
+    leiras: 'Az Azure felépítése és jogosultságai, a fő Azure- és AWS-szolgáltatások párban, tárolási szintek, biztonságos hozzáférés és parancssor.',
+    tema: 'felho-azure',
+    reszek: [
+      {
+        cim: 'Az Azure felépítése',
+        blokkok: [
+          ['ol', [
+            '**Felügyeleti csoport (management group)**: több előfizetés összefogása, közös házirenddel.',
+            '**Előfizetés (subscription)**: számlázási és hozzáférési egység.',
+            '**Erőforráscsoport (resource group)**: egy projekt vagy alkalmazás összetartozó erőforrásai; együtt törölhetők.',
+            '**Erőforrás**: egy VM, tárfiók, adatbázis stb.'
+          ]],
+          ['p', 'A jogosultságok (RBAC) és a házirendek (Azure Policy) felülről lefelé öröklődnek.'],
+          ['table', ['RBAC-szerepkör', 'Mit tehet'], [
+            ['Tulajdonos (Owner)', 'mindent, a hozzáférések kiosztását is'],
+            ['Közreműködő (Contributor)', 'erőforrást létrehozni, módosítani, törölni, de hozzáférést kiosztani nem'],
+            ['Olvasó (Reader)', 'csak megtekinteni']
+          ]]
+        ]
+      },
+      {
+        cim: 'Azure és AWS párban',
+        blokkok: [
+          ['table', ['Terület', 'Azure', 'AWS'], [
+            ['Virtuális gép', 'Virtual Machines', 'EC2'],
+            ['Automatikus skálázású gépcsoport', 'Virtual Machine Scale Sets', 'Auto Scaling group'],
+            ['Objektumtár', 'Blob Storage', 'S3'],
+            ['Fájlmegosztás', 'Azure Files', 'EFS, FSx'],
+            ['Relációs adatbázis (PaaS)', 'Azure SQL Database', 'RDS'],
+            ['NoSQL-adatbázis', 'Cosmos DB', 'DynamoDB'],
+            ['Szerver nélküli függvény', 'Azure Functions', 'Lambda'],
+            ['Webalkalmazás-platform', 'App Service', 'Elastic Beanstalk'],
+            ['Kubernetes', 'AKS', 'EKS'],
+            ['Virtuális hálózat', 'VNet', 'VPC'],
+            ['Forgalomszűrés', 'hálózati biztonsági csoport (NSG)', 'Security Group'],
+            ['Dedikált kapcsolat a telephellyel', 'ExpressRoute', 'Direct Connect'],
+            ['Identitás és jogosultság', 'Entra ID + RBAC', 'IAM'],
+            ['Monitorozás', 'Azure Monitor', 'CloudWatch'],
+            ['Infrastruktúra kódként', 'ARM-sablon, Bicep', 'CloudFormation'],
+            ['Titkok és kulcsok', 'Key Vault', 'Secrets Manager, KMS'],
+            ['Költségkövetés', 'Cost Management', 'Cost Explorer']
+          ]]
+        ]
+      },
+      {
+        cim: 'Tárolási szintek',
+        blokkok: [
+          ['table', ['Azure Blob szint', 'Mikor', 'AWS megfelelő'], [
+            ['Gyakori (Hot)', 'naponta használt adat', 'S3 Standard'],
+            ['Ritka (Cool) és hideg (Cold)', 'havonta-negyedévente olvasott adat', 'S3 Standard-IA'],
+            ['Archív (Archive)', 'évekig őrzött mentés; az olvasás órákig tart (rehydrate)', 'S3 Glacier']
+          ]],
+          ['p', 'Minél ritkább az elérés, annál olcsóbb a tárolás, de annál drágább és lassabb a visszaolvasás.']
+        ]
+      },
+      {
+        cim: 'Biztonságos hozzáférés a gépekhez',
+        blokkok: [
+          ['ul', [
+            'Ne nyissuk meg a **3389-es (RDP)** és a **22-es (SSH)** portot az internet felé: ezeket folyamatosan pásztázzák a támadók.',
+            '**Azure Bastion**: böngészőből RDP vagy SSH a VM-re, a VM-nek nem kell nyilvános IP-cím. Ugyanerre az AWS-ben a Systems Manager Session Manager való.',
+            'A forgalmat **NSG-vel**, illetve **Security Grouppal** szűrjük, csak a szükséges portokra és forráscímekre.',
+            'Az AWS **root fiókját** csak a kezdeti beállításra használjuk, MFA-val; a napi munka IAM-felhasználóval vagy szerepkörrel megy.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Parancssor',
+        blokkok: [
+          ['code', 'Azure CLI', `az login
+az group create --name rg-teszt --location westeurope
+az vm create --resource-group rg-teszt --name vm01 --image Ubuntu2204 --admin-username diak --generate-ssh-keys
+az vm list --output table
+az group delete --name rg-teszt   # a csoport összes erőforrása törlődik`],
+          ['code', 'AWS CLI', `aws configure
+aws s3 ls                          # vödrök (bucketek) listája
+aws s3 cp jelentes.pdf s3://sajat-vodor/
+aws ec2 describe-instances`],
+          ['p', 'Böngészőből az **Azure Cloud Shell** és az **AWS CloudShell** ad előre beállított parancssort. Költségbecslésre a **díjkalkulátor (Pricing Calculator)** való.']
+        ]
+      }
+    ]
+  },
+  {
+    id: 'felho-uzemeltetes',
+    targy: 'felho',
+    cim: 'Felhő 3. – Üzemeltetés: skálázás, rendelkezésre állás, költség',
+    leiras: 'Vertikális és horizontális skálázás, SLA-számítás, zónák és redundancia, RPO és RTO, mentés és katasztrófa-helyreállítás, költségcsökkentés.',
+    tema: 'felho-skala',
+    reszek: [
+      {
+        cim: 'Skálázás',
+        blokkok: [
+          ['table', ['', 'Vertikális (scale up)', 'Horizontális (scale out)'], [
+            ['Mit csinál', 'erősebb gép (több CPU, RAM)', 'több egyforma példány'],
+            ['Korlát', 'a legnagyobb gépméret', 'gyakorlatilag nincs'],
+            ['Leállás', 'általában újraindítással jár', 'nincs'],
+            ['Feltétel', '–', 'terheléselosztó, állapotmentes alkalmazás']
+          ]],
+          ['ul', [
+            '**Automatikus skálázás**: szabály alapján (pl. ha a CPU 10 percig 70% fölött van, +1 példány; ha 30% alatt, −1) indít és állít le példányokat.',
+            'A **terheléselosztó** **állapotfigyelő szondával (health probe)** nézi a példányokat, és a nem válaszolóknak nem küld forgalmat.',
+            '**Állapotmentes (stateless)** alkalmazás: a munkamenet nem a gépen, hanem pl. adatbázisban vagy gyorsítótárban van, így bármelyik példány kiszolgálhat bárkit.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Rendelkezésre állás és SLA',
+        blokkok: [
+          ['table', ['SLA', 'Évi kiesés', 'Havi kiesés'], [
+            ['99%', 'kb. 3,65 nap', 'kb. 7,3 óra'],
+            ['99,9%', 'kb. 8,8 óra', 'kb. 44 perc'],
+            ['99,95%', 'kb. 4,4 óra', 'kb. 22 perc'],
+            ['99,99%', 'kb. 53 perc', 'kb. 4,4 perc'],
+            ['99,999%', 'kb. 5,3 perc', 'kb. 26 másodperc']
+          ]],
+          ['p', '**Együttes SLA**: ha több elemnek egyszerre kell működnie, a rendelkezésre állásukat **összeszorozzuk**. Egy 99,9%-os VM és egy 99,9%-os adatbázis együtt: 0,999 · 0,999 ≈ **99,8%**. Párhuzamos, egymást helyettesítő példányokkal javítható.'],
+          ['table', ['Védelem', 'Mi ellen véd'], [
+            ['Rendelkezésre állási csoport (availability set)', 'egy rack vagy egy karbantartás kiesése (hiba- és frissítési tartományok)'],
+            ['Rendelkezésre állási zóna', 'egy teljes adatközpont kiesése a régión belül'],
+            ['Másik régió (régiópár)', 'egy egész régió kiesése, pl. természeti katasztrófa']
+          ]],
+          ['p', 'A tárolók redundanciája ugyanígy választható: helyi (LRS), zónák közötti (ZRS) vagy földrajzilag redundáns, másik régióba is másolt (GRS).']
+        ]
+      },
+      {
+        cim: 'Mentés és katasztrófa utáni helyreállítás',
+        blokkok: [
+          ['ul', [
+            '**RPO** (helyreállítási pont célértéke): legfeljebb mennyi idő adata veszhet el. 1 órás RPO-hoz legalább óránként kell menteni vagy replikálni.',
+            '**RTO** (helyreállítási idő célértéke): mennyi idő alatt kell újra működnie a szolgáltatásnak.',
+            '**3-2-1 szabály**: 3 példány, 2 különböző adathordozón, 1 másik telephelyen. Ma gyakran kiegészül egy módosíthatatlan (immutable) vagy leválasztott példánnyal a zsarolóvírusok miatt.',
+            '**Katasztrófa-helyreállítás (DR)**: az Azure Site Recovery, illetve az AWS Elastic Disaster Recovery folyamatosan replikálja a gépeket egy másik régióba, ahol baj esetén elindíthatók.'
+          ]],
+          ['key', 'A mentés és a DR-terv csak akkor ér valamit, ha **rendszeresen kipróbáljuk** a visszaállítást (feladatátvételi teszt).']
+        ]
+      },
+      {
+        cim: 'Monitorozás',
+        blokkok: [
+          ['ul', [
+            '**Metrikák**: számértékek időben (CPU, memória, kérések száma, válaszidő).',
+            '**Naplók**: események szövegesen (hibák, bejelentkezések, változások).',
+            '**Riasztás**: ha egy érték átlép egy határt, e-mail, SMS vagy automatikus művelet (pl. skálázás).',
+            'Eszköz: **Azure Monitor** (Log Analytics, Application Insights), illetve **Amazon CloudWatch**.'
+          ]]
+        ]
+      },
+      {
+        cim: 'Költségek csökkentése',
+        blokkok: [
+          ['table', ['Árazás', 'Mikor jó'], [
+            ['Használatarányos (pay-as-you-go)', 'változó, kiszámíthatatlan terhelés, rövid projekt'],
+            ['Foglalás (Reserved Instance, Reservation)', 'folyamatosan futó gép; 1 vagy 3 éves elköteleződés, nagy kedvezmény'],
+            ['Spot gép', 'megszakítható munka (pl. kötegelt számítás); nagyon olcsó, de a szolgáltató bármikor leállíthatja']
+          ]],
+          ['ul', [
+            'A nem használt erőforrás is pénzbe kerül: a fejlesztői gépeket éjszakára állítsuk le, a régi lemezeket és pillanatképeket töröljük.',
+            '**Megfelelő méret (right-sizing)**: a tartósan alig használt gépet kisebbre cseréljük.',
+            '**Címkék (tag)** pl. `projekt=webshop`, `kornyezet=teszt`: így a számla projektekre bontható.',
+            '**Költségkeret (budget) és riasztás**: szól, ha a költés átlép egy határt.',
+            'A befelé jövő adatforgalom általában ingyenes, a **kimenő (egress)** fizetős.'
+          ]]
+        ]
+      }
+    ]
+  },
+  {
+    id: 'devops-biztonsag',
+    targy: 'felho',
+    cim: 'Felhő 4. – DevOps és felhőbiztonság',
+    leiras: 'Git és CI/CD, infrastruktúra kódként, kiadási stratégiák, mikroszolgáltatások és Kubernetes, valamint a felhő biztonsági alapelvei.',
+    tema: 'felho-devsec',
+    reszek: [
+      {
+        cim: 'Git röviden',
+        blokkok: [
+          ['code', 'Terminál', `git clone https://github.com/ceg/webapp.git
+git switch -c uj-funkcio        # új ág
+git add .                        # változások előkészítése
+git commit -m "Új funkció"       # mentés a helyi tárolóba
+git push -u origin uj-funkcio    # feltöltés a távoli tárolóba
+git pull                         # a távoli változások letöltése`],
+          ['p', 'A `commit` csak **helyben** ment, a `push` tölti fel a távoli tárolóba. Csapatban az új funkció külön ágon készül, és ellenőrzés (code review) után **pull requesttel** kerül a fő ágba.']
+        ]
+      },
+      {
+        cim: 'CI/CD',
+        blokkok: [
+          ['ol', [
+            'A fejlesztő feltölti a változást (push, pull request).',
+            '**Folyamatos integráció (CI)**: automatikusan lefordul és lefutnak a tesztek; hiba esetén azonnal kiderül.',
+            '**Folyamatos szállítás (Continuous Delivery)**: a kiadásra kész csomag elkészül, és egy gombnyomással élesbe mehet.',
+            '**Folyamatos telepítés (Continuous Deployment)**: emberi jóváhagyás nélkül, automatikusan élesbe megy.'
+          ]],
+          ['p', 'Eszközök például: GitHub Actions, GitLab CI, Azure Pipelines, Jenkins.']
+        ]
+      },
+      {
+        cim: 'Infrastruktúra kódként (IaC)',
+        blokkok: [
+          ['p', 'A szervereket, hálózatokat és egyéb erőforrásokat nem kattintgatva hozzuk létre, hanem **fájlban írjuk le**. Így a környezet újra és újra ugyanúgy felépíthető, a változás verziókezelhető és ellenőrizhető.'],
+          ['code', 'Terraform (main.tf)', `resource "azurerm_resource_group" "teszt" {
+  name     = "rg-teszt"
+  location = "westeurope"
+}`],
+          ['code', 'Terminál', `terraform init    # a szolgáltatói modulok letöltése
+terraform plan    # mi fog változni
+terraform apply   # a változások végrehajtása
+terraform destroy # minden törlése`],
+          ['p', 'A Terraform több szolgáltatóval működik. Szolgáltatóhoz kötött társai: **ARM-sablon** és **Bicep** (Azure), **CloudFormation** (AWS). A már létező gépek beállítását pl. az **Ansible** végzi.']
+        ]
+      },
+      {
+        cim: 'Kiadási stratégiák',
+        blokkok: [
+          ['table', ['Stratégia', 'Lényege'], [
+            ['Kék-zöld (blue-green)', 'az új verzió egy második, azonos környezetben indul; tesztelés után a forgalom egy lépésben átáll rá, hiba esetén vissza'],
+            ['Kanári (canary)', 'az új verziót előbb a felhasználók kis része kapja, és ha jól működik, fokozatosan mindenki'],
+            ['Gördülő (rolling)', 'a példányokat egyenként cseréljük az új verzióra']
+          ]]
+        ]
+      },
+      {
+        cim: 'Mikroszolgáltatások és Kubernetes',
+        blokkok: [
+          ['ul', [
+            '**Monolit**: az alkalmazás egyetlen nagy program. **Mikroszolgáltatások**: sok kicsi, önállóan telepíthető és skálázható szolgáltatás, amelyek API-n át beszélnek.',
+            '**Szerver nélküli (serverless)**: a kód (függvény) eseményre fut, a szervereket a szolgáltató kezeli, futásidő szerint fizetünk.',
+            '**Kubernetes**: konténerek vezénylője (orchestrator); indítja, újraindítja, skálázza és hálózatba köti őket.'
+          ]],
+          ['table', ['Kubernetes-fogalom', 'Jelentés'], [
+            ['Csomópont (node)', 'a fürt egy gépe, ezen futnak a konténerek'],
+            ['Pod', 'a legkisebb egység: egy vagy több összetartozó konténer'],
+            ['Deployment', 'előírja, hány példány fusson egy podból, és frissítéskor cseréli őket'],
+            ['Service', 'állandó elérési cím a változó podok előtt, terheléselosztással']
+          ]],
+          ['code', 'Terminál', `kubectl get nodes
+kubectl get pods
+kubectl apply -f deployment.yaml
+kubectl scale deployment web --replicas=5
+kubectl logs web-7d9f8c-abcde`]
+        ]
+      },
+      {
+        cim: 'Felhőbiztonság',
+        blokkok: [
+          ['ul', [
+            '**Zero Trust**: senkiben sem bízunk eleve, a belső hálózatban sem; minden kérést hitelesítünk és ellenőrzünk.',
+            '**Legkisebb jogosultság elve**: mindenki csak a feladatához szükséges jogot kapja, és csak addig, amíg kell (pl. Azure Privileged Identity Management).',
+            '**MFA** minden fiókon, a rendszergazdain kötelezően.',
+            '**Titkok** (jelszó, API-kulcs, tanúsítvány) **titoktárba** kerüljenek (Azure Key Vault, AWS Secrets Manager), soha ne a kódba vagy a Git-tárolóba.',
+            '**Titkosítás**: nyugvó (at rest) a tárolt adatra, átvitel közbeni (in transit, TLS) a hálózaton mozgó adatra.',
+            '**WAF**: webes támadások (SQL-befecskendezés, XSS) ellen. **DDoS-védelem**: a túlterheléses támadások ellen.',
+            '**SIEM** (pl. Microsoft Sentinel): sok forrás naplóit összefésüli, felismeri a gyanús mintákat és riaszt.'
+          ]],
+          ['key', 'A felhős incidensek nagy része nem a szolgáltató hibája, hanem **rossz beállítás**: nyilvánosan elérhető tároló, internet felé nyitott RDP, kódba írt jelszó, MFA nélküli rendszergazdai fiók.']
         ]
       }
     ]
