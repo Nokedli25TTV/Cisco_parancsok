@@ -295,3 +295,31 @@
 @media (max-width: 640px) {
   .vz-par-sor { grid-template-columns: 1fr; }
 }
+
+/* ---------- Ajánlott gyakorlás (menü) ---------- */
+.vz-ajanlo { display: grid; padding: 4px 18px; }
+.vz-ajanlo-sor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 14px 0;
+}
+.vz-ajanlo-sor + .vz-ajanlo-sor { border-top: 1px solid var(--border); }
+.vz-ajanlo-szoveg { flex: 1 1 320px; min-width: 0; }
+.vz-ajanlo-cim { margin: 0 0 2px; font-weight: 600; }
+.vz-ajanlo-szoveg .section-note { margin: 0; }
+.vz-ajanlo-szoveg .chip-row { margin-top: 10px; align-items: center; }
+.vz-ajanlo-sor > .btn { flex: none; }
+
+@media (max-width: 640px) {
+  .vz-ajanlo { padding: 2px 14px; }
+  .vz-ajanlo-sor > .btn { width: 100%; justify-content: center; }
+}
+
+/* ---------- Eredmény: hol veszett a pont, hibalista ---------- */
+.vz-veszto { margin-top: 14px; }
+.vz-veszto .label { margin-bottom: 8px; }
+.vz-hibainfo { margin: 10px 0 0; }
+.vz-lekerult { color: var(--t-ok); font-weight: 600; }

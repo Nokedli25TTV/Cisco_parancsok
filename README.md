@@ -14,7 +14,7 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 | Linux parancstár | `linux/` | 60 kártya, jogosultság-jelzés, saját adatok behelyettesítése, chmod-kalkulátor |
 | Jegyzetek | `jegyzetek/` | tantárgyankénti vázlatok, a végükön kvíz az adott témából |
 | Gyakorló | `gyakorlo/` | kvíz és próbavizsga (szabadon választható témák és kérdésszám), IOS-terminál, alhálózat-számítás, tanulókártyák (Leitner) |
-| Versenyfelkészítő | `verseny/` | OSZTV írásbeli, két szakmához. **Rendszerüzemeltető** (alapértelmezett): 60 kérdés, 60 perc, 120 pont, négy részben (alapismeretek, hálózatok, Windows Server és Linux, felhő). **Infokommunikációs:** 4 × 20 kérdés, 4 × 30 perc. Mindkettőhöz témagyakorlás és végtelen számolós feladat. A rendszerüzemeltetőnél párosítás, kiegészítés és szakmai angol is, külön gyakorolhatóan |
+| Versenyfelkészítő | `verseny/` | OSZTV írásbeli, két szakmához. **Rendszerüzemeltető** (alapértelmezett): 60 kérdés, 60 perc, 120 pont, négy részben (alapismeretek, hálózatok, Windows Server és Linux, felhő). **Infokommunikációs:** 4 × 20 kérdés, 4 × 30 perc. Mindkettőhöz témagyakorlás és végtelen számolós feladat. A rendszerüzemeltetőnél párosítás, kiegészítés és szakmai angol is, külön gyakorolhatóan. Ajánlott gyakorlás: hibalista, gyenge és még nem gyakorolt témák |
 | Osztály | `osztaly/` | most hányadik óra, csengetési rend, visszaszámlálók, belépve hirdetések és mai órák |
 | Naptár, Órarend | `naptar/`, `orarend/` | belépés és jóváhagyás után, élő frissítéssel |
 | Fiók | `belepes/` | regisztráció, belépés, profil; adminnak tagkezelés és adatimport |
@@ -58,6 +58,24 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 
 ![Kvíz beállítása asztali gépen](docs/kepek/kviz/asztali-beallitas-sotet.jpg)
 
+## Versenyfelkészítő: ajánlott gyakorlás
+
+A menü „Ajánlott gyakorlás” része a saját eredményeidből dolgozik (csak ezen az eszközön,
+szakmánként külön):
+
+* **Hibáid ismétlése:** minden elrontott kérdés (gyakorlásban és próbaversenyen is) a
+  hibalistára kerül. Ami kétszer egymás után sikerül, lekerül róla. Egy kör legfeljebb 20
+  kérdés, a többször elrontottak elöl. A számolós feladatok mindig új számokkal jönnek,
+  ezért ezek nem kerülnek a listára.
+* **Gyenge témák:** témánként a legutóbbi 10 válaszod számít, így a fejlődés hamar
+  látszik. A 80% alatti témák közül a három leggyengébb jelenik meg, és egy kattintással
+  10 kérdés indul belőlük.
+* **Még nem gyakoroltad:** azok a témák, amelyekben még egy kérdést sem oldottál meg.
+* A próbaverseny eredményénél látszik, hol veszett a legtöbb pont, és a hibás kérdések
+  azonnal újragyakorolhatók. A kezdőlap Verseny-kártyáján „Hibáim” gomb jelenik meg, ha
+  van mit ismételni.
+* Az ajánlás szabályai a `verseny/ajanlo.js`-ben vannak, egységtesztekkel.
+
 ## Tartalom szerkesztése
 
 A tartalom el van választva a kódtól, ezért új tananyaghoz csak adatfájlt kell szerkeszteni.
@@ -69,7 +87,7 @@ Minden adatfájl elején ott a formátum leírása.
 | Linux-parancskártya | `linux/data.js` |
 | Jegyzet | `jegyzetek/data.js` |
 | Kvízkérdés, terminálfeladat, tanulókártya | `gyakorlo/kerdesek.js` |
-| Kvízkérdés, amely a Gyakorlóban és a Versenyben is megjelenik (órai anyagok, Windows Server, virtualizáció, felhő) | `kozos/tananyag-kerdesek.js` |
+| Kvízkérdés, amely a Gyakorlóban és a Versenyben is megjelenik (órai anyagok: Linux 1–8. és parancsok, Cisco-fejezetek; Windows Server, virtualizáció, felhő). `rsz: false`: csak a Gyakorlóban | `kozos/tananyag-kerdesek.js` |
 | Versenykérdés, infokommunikációs (több helyes válasszal is) | `verseny/feladatok.js` |
 | Versenykérdés, rendszerüzemeltető (és a közös kérdések átvétele) | `verseny/feladatok-rsz.js` |
 | Párosítás, kiegészítés és szakmai angol (rendszerüzemeltető) | `verseny/feladatok-rsz-tipusok.js` |
@@ -118,7 +136,8 @@ bele: ezek a belépés mögött, az adatbázisban vannak.
 * **Tesztek:** `node --test tesztek/*.test.js` (Node 18 vagy újabb, telepítés nélkül). Ellenőrzik a
   versenykérdések szerkezetét és pontozhatóságát (mindkét szakmáét, azt is, hogy a rendszerüzemeltetői
   próba minden részéhez elég kérdés van), a párosítós és kiegészítős feladatokat és a pontozásukat,
-  a közös kérdésbankot és a bekötéseit (Gyakorló, Verseny, jegyzetek), és minden számolós generátort 400-szor lefuttatnak (négy különböző, értelmes válasz,
+  az ajánlót (hibalista, gyenge témák), a közös kérdésbankot és a bekötéseit (Gyakorló, Verseny,
+  jegyzetek), és minden számolós generátort 400-szor lefuttatnak (négy különböző, értelmes válasz,
   ép ábra). Kérdés, jegyzet vagy generátor szerkesztése után futtasd le.
 * Ütemterv: [technikai fejlesztési terv](docs/audit/05-fejlesztesi-terv.md). A következő lépés
   az automatikus tesztháló (1.1).

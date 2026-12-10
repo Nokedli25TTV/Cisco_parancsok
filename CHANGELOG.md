@@ -13,6 +13,34 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
 ## [Kiadatlan]
 
 ### Új
+- **Ajánlott gyakorlás a Versenyben** (mindkét szakmánál), a saját eredményeid alapján:
+  - **hibalista:** minden elrontott kérdés felkerül rá, gyakorlásból és próbaversenyről is.
+    Ami kétszer egymás után sikerül, lekerül róla. A „Hibáid ismétlése” egy körben legfeljebb
+    20 kérdést ad, a többször elrontottakat elöl. A számolós feladatok nem kerülnek rá, mert
+    mindig új számokkal jönnek;
+  - **gyenge témák:** témánként a legutóbbi 10 válasz számít, így a javulás hamar látszik. A
+    három leggyengébb, 80% alatti téma jelenik meg, és egy kattintással 10 kérdés indul
+    belőlük;
+  - **még nem gyakorolt témák:** egy kattintással 10 kérdés, témánként felváltva;
+  - a menü régi „Ezeket gyakorold” sorát az új „Ajánlott gyakorlás” panel váltja;
+  - **próbaverseny eredménye:** „A legtöbb pontot itt vesztetted” (a három legrosszabb téma) és
+    „A hibásak gyakorlása” gomb. A gyakorlókörök végén „A hibásak újra” gomb, és kiírja, hány
+    kérdés került fel a hibalistára, illetve le róla;
+  - a kezdőlap Verseny-kártyáján „Hibáim (N)” gomb, ha van mit ismételni;
+  - új útvonalak: `#hibak`, `#gyenge`, `#erintetlen`. A szabályok a `verseny/ajanlo.js`-ben
+    vannak, **11 új egységteszttel**. A korábbi statisztika megmarad, és tovább bővül.
+- **A Gyakorló régi Linux-kérdései a Versenyben is:** a Linux 1–3. (történet, jellemzők,
+  felépítés) és a Linux-parancsok 82 kérdése stabil azonosítóval átkerült a közös kérdésbankba.
+  A Gyakorlóban minden ugyanott marad, a statisztika is. A Versenybe 55 kerül át: 21 az
+  alapismeretek „Operációs rendszerek” témájába, 34 a Linux-üzemeltetésbe. A beírósakból
+  kiegészítés lesz. Kimarad 27 kérdés, amely órai érdekesség (pl. „a tananyag szerint”), vagy
+  amelynek a Versenyben már van megfelelője (`rsz: false`).
+- **35 új alapismereti kérdés** saját megfogalmazásban: Git (`status`, ágak, `.gitignore`),
+  CSS és HTML, SQL (`ORDER BY`, `COUNT`), reszponzív oldal, kritikus út és mérföldkő, Ohm-
+  törvény és teljesítmény, mérőműszer, dióda, biztosíték, védőföldelés, számrendszerek
+  (hexa, Mb/s és MB/s, UTF-8, színkód, MAC-cím), T568A/B, keresztkábel, SFP, érpárak,
+  árnyékolás, patch panel, mentéstípusok, `tasklist`, visszaállítási pont, NVMe, PCIe.
+  A rendszerüzemeltető bankja így 569 → 659 kérdés, az alapismeretek 90 → 146.
 - **Új feladattípusok a Versenyben (rendszerüzemeltető):** párosítás és kiegészítés, saját
   feladatokkal:
   - **párosítás:** a bal oldali elemekhez legördülő listából kell kiválasztani a jobb oldali
