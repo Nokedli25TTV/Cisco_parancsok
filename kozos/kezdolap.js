@@ -211,6 +211,13 @@
       $('vzReszek').querySelectorAll('[data-w]').forEach((el) => { el.style.width = `${el.dataset.w}%`; });
     }));
   }
+  /* A versenyfelkészítő hibalistája (verseny/ajanlo.js): ha van mit ismételni */
+  const vzHibaDb = Object.keys(vz.hibak || {}).length;
+  if (vzHibaDb) {
+    $('vzHibak').textContent = `Hibáim (${vzHibaDb})`;
+    $('vzHibak').title = `${vzHibaDb} elrontott versenykérdés vár ismétlésre`;
+    $('vzHibak').hidden = false;
+  }
   if (vzVizsga) {
     $('vzUtolso').innerHTML = `Legutóbbi próbaverseny: <b>${vzVizsga.pont} / ${vzVizsga.max} pont</b> (${szazalek(vzVizsga.pont, vzVizsga.max)}%) · ${esc(rovidDatum(vzVizsga.d))}`;
   } else if (sorok.length) {

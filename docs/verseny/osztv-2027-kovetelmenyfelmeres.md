@@ -450,21 +450,30 @@ Windows Server-, virtualizációs és felhős kérdés 8 témában, mindegyikhez
 A 3. lépés feladattípusai is elkészültek: a motor kezeli a párosítást és a kiegészítést (pontozás:
 `verseny/ertekeles.js`, egységtesztekkel), és a 4. lépés szakmai angolja is bekerült. Ezek a
 `verseny/feladatok-rsz-tipusok.js`-ben vannak: 25 párosítás, 26 kiegészítés és 30 szakmai angol
-(16 feleletválasztós, 7 párosítás, 7 kiegészítés). Jelenleg 569 kérdés van: 99 átvett, 127 saját
-versenykérdés, 81 új típusú és 262 közös.
+(16 feleletválasztós, 7 párosítás, 7 kiegészítés).
+
+Az 5. lépés is kész: a menü „Ajánlott gyakorlás” része a hibalistát (két egymás utáni jó válaszig
+marad rajta egy kérdés), a legutóbbi 10 válasz alapján gyenge témákat és a még nem gyakorolt
+témákat ajánlja. A próbaverseny eredménye megmutatja, hol veszett a legtöbb pont, és a hibás
+kérdések azonnal újragyakorolhatók (`verseny/ajanlo.js`, egységtesztekkel).
+
+Ezzel együtt a gyakorló régi Linux-kérdései (Linux 1–3., parancsok) átkerültek a közös
+kérdésbankba. Ebből 55 a Versenyben is megjelenik, 27 csak a Gyakorlóban marad (`rsz: false`):
+ezek órai érdekességek, vagy a Versenyben már van hasonló kérdés. Az alapismeretek 35 új saját
+kérdést kaptak (Git, CSS, SQL, projekt, elektrotechnika, számrendszer, kábelezés, mentés,
+hardver). Jelenleg 659 kérdés van: 99 átvett, 162 saját versenykérdés, 81 új típusú és 317 közös.
 
 | Rész | Kérdés | Ebből párosítás, kiegészítés, angol | Cél |
 |---|---:|---:|---:|
-| I. Alapismeretek | 90 | 21 | ~90 |
+| I. Alapismeretek (ebből Linux-alapok az operációs rendszereknél: 21) | 146 | 21 | ~90 |
 | II. Hálózatok (ebből közös: EIGRP 18, STP és EtherChannel 15, WAN 14, PPP 16, ACL és tűzfal 19) | 189 | 27 | ~130 |
-| III. Hálózati OS (Windows Server és AD 61, Linux 96, virtualizáció 21) | 200 | 22 | ~120 |
-| IV. Felhő (modellek 19, szolgáltatások 21, üzemeltetés 19, DevOps és biztonság 20) | 90 | 11 | ~70 |
+| III. Hálózati OS (Windows Server és AD 72, Linux 139, virtualizáció 23) | 234 | 22 | ~120 |
+| IV. Felhő (modellek 21, szolgáltatások 23, üzemeltetés 24, DevOps és biztonság 22) | 90 | 11 | ~70 |
 
 A próbaverseny a részeken belül témánként felváltva húz, ezért a sok Linux-kérdés nem szorítja ki
-a Windows Servert és a virtualizációt. Még hátravan: az alapismeretek feleletválasztós
-kérdéseinek bővítése (a célszám most a párosítással és kiegészítéssel teljesül), a gyakorló
-régebbi linuxos kérdéseinek (Linux 1–3., parancsok) bekötése, valamint az 5. lépés, a
-statisztika alapú ajánlás.
+a Windows Servert és a virtualizációt. Az 1–5. lépés elkészült. Még hátravan a 6. lépés, a
+laborfeladatlapok (január 18. után). Tartalmilag a hálózatfelügyelet (CDP, syslog, SNMP, NTP: 5)
+és a vezeték nélküli hálózat (4) témája a legvékonyabb.
 
 ---
 

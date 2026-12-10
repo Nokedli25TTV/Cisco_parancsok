@@ -23,8 +23,13 @@ const VZ = betolt(
   ['RSZ_TEMAK', 'RSZ_KERDESEK', 'RSZ_SAJAT', 'VERSENY_KERDESEK']
 );
 
+const { Ertekeles } = betolt(['verseny/ertekeles.js'], ['Ertekeles']);
+
 const TARGYNEVEK = ['Hálózatok II.', 'Szerverek – Linux', 'Szerverek – Windows', 'Felhő és virtualizáció'];
-const szovegei = (k) => [k.q, k.m, ...k.a];
+const szovegei = (k) => [k.q, k.m, ...(k.a || k.be)];
+
+/* Ezekhez a témákhoz nem jegyzet, hanem másik modul tartozik */
+const JEGYZET_HELYETT = { 'linux-parancsok': 'Linux parancstár (linux/)' };
 
 test('a közös témák egyediek, létező tárgyhoz és létező versenytémához tartoznak', () => {
   const idk = TANANYAG_TEMAK.map((t) => t.id);
@@ -39,13 +44,23 @@ test('a közös témák egyediek, létező tárgyhoz és létező versenytémáh
 
 test('minden közös kérdés szerkezete érvényes', () => {
   const temak = new Set(TANANYAG_TEMAK.map((t) => t.id));
+  const rszTemak = new Set(VZ.RSZ_TEMAK.map((t) => t.id));
   for (const k of TANANYAG_KERDESEK) {
     assert.match(k.id, /^[a-z]{3}-\d{3}$/, `rossz id: ${k.id}`);
     assert.ok(temak.has(k.t), `${k.id}: ismeretlen téma`);
-    assert.ok(Array.isArray(k.a) && k.a.length === 4, `${k.id}: nem 4 válasz`);
-    assert.equal(new Set(k.a).size, 4, `${k.id}: ismétlődő válasz`);
+    assert.ok(Boolean(k.a) !== Boolean(k.be), `${k.id}: vagy válaszlehetőség (a), vagy beírandó válasz (be) kell`);
+    if (k.a) {
+      assert.ok(Array.isArray(k.a) && k.a.length === 4, `${k.id}: nem 4 válasz`);
+      assert.equal(new Set(k.a).size, 4, `${k.id}: ismétlődő válasz`);
+      assert.ok(k.a.every((v) => v.trim()), `${k.id}: üres válasz`);
+    } else {
+      assert.ok(Array.isArray(k.be) && k.be.length, `${k.id}: nincs elfogadott válasz`);
+      const normalt = k.be.map(Ertekeles.norm);
+      assert.ok(normalt.every(Boolean), `${k.id}: üres elfogadott válasz`);
+      assert.equal(new Set(normalt).size, normalt.length, `${k.id}: két elfogadott válasz ugyanaz`);
+    }
+    if ('rsz' in k) assert.ok(k.rsz === false || rszTemak.has(k.rsz), `${k.id}: nincs ilyen versenytéma: ${k.rsz}`);
     assert.ok(k.q.trim() && k.m.trim(), `${k.id}: üres kérdés vagy magyarázat`);
-    assert.ok(k.a.every((v) => v.trim()), `${k.id}: üres válasz`);
     assert.equal(k.jo, undefined, `${k.id}: a Gyakorló csak egy helyes választ ismer`);
     for (const s of szovegei(k)) {
       assert.equal((s.match(/`/g) || []).length % 2, 0, `${k.id}: páratlan számú \` jel`);
@@ -108,9 +123,20 @@ test('a Verseny a közös kérdéseket a megadott rendszerüzemeltető témába 
   const rszTema = new Map(TANANYAG_TEMAK.map((t) => [t.id, t.rsz]));
   for (const k of TANANYAG_KERDESEK) {
     const v = VZ.RSZ_KERDESEK.find((x) => x.id === k.id);
+    if (k.rsz === false) {
+      assert.equal(v, undefined, `${k.id}: csak a Gyakorlóba való, mégis a Versenyben van`);
+      continue;
+    }
     assert.ok(v, `${k.id} hiányzik a Versenyből`);
-    assert.equal(v.t, rszTema.get(k.t));
+    assert.equal(v.t, k.rsz || rszTema.get(k.t));
     assert.equal(v.q, k.q);
+    assert.equal(v.rsz, undefined, `${k.id}: az rsz mező nem kerülhet a versenykérdésbe`);
+    if (k.be) {
+      assert.equal(v.tipus, 'kieg', `${k.id}: a beírós kérdés a Versenyben kiegészítés`);
+      assert.deepEqual([...v.be], [...k.be]);
+    } else {
+      assert.equal(v.tipus, undefined);
+    }
   }
 });
 
@@ -129,6 +155,7 @@ test('a jegyzetek létező tárgyhoz és gyakorlótémához tartoznak, és minde
     }
   }
   for (const t of TANANYAG_TEMAK) {
+    if (JEGYZET_HELYETT[t.id]) continue;
     assert.ok(GY.JEGYZETEK.some((j) => j.tema === t.id), `${t.id}: nincs hozzá jegyzet`);
   }
 });

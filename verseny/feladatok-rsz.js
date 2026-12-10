@@ -22,9 +22,9 @@
  * RSZ_RESZEK:  { id, rom, nev, db }  – db: ennyi kérdés kerül a teljes próbába
  * RSZ_TEMAK:   { id: '<rész>-…', resz, nev }
  * RSZ_ATVETEL: az infokommunikációs bankból átvett témák → rendszerüzemeltetői téma
- * A közös kérdések (EIGRP, PPP, tűzfal, Linux 4–8., Windows Server,
- * virtualizáció, felhő …) témáját a TANANYAG_TEMAK `rsz` mezője adja meg
- * (kozos/tananyag-kerdesek.js).
+ * A közös kérdések (EIGRP, PPP, tűzfal, Linux 1–8. és parancsok, Windows
+ * Server, virtualizáció, felhő …) témáját a TANANYAG_TEMAK `rsz` mezője adja
+ * meg, kérdésenként felülírhatóan (kozos/tananyag-kerdesek.js).
  * RSZ_SAJAT:   új kérdések, ugyanabban az alakban, mint a feladatok.js-ben
  *   { id: '<rész>-NNN', t: 'téma id', q, a: ['JÓ', …], m, jo? }
  *   – az ELSŐ `jo` darab válasz a helyes (alapból 1), megjelenítéskor keveredik
@@ -170,6 +170,123 @@ const RSZ_SAJAT = [
   { id: 'alap-043', t: 'alap-elek', q: 'Mi a kondenzátor kapacitásának mértékegysége?',
     a: ['farad (F)', 'henry (H)', 'ohm (Ω)', 'coulomb (C)'],
     m: 'A henry az induktivitás, a coulomb a töltés mértékegysége. A gyakorlatban µF, nF és pF nagyságú kondenzátorok vannak. Egy felpúposodott elektrolitkondenzátor az alaplapon vagy a tápban hibára utal.' },
+
+  /* ---------- Programozás, web, adatbázis, projekt (bővítés) ---------- */
+  { id: 'alap-050', t: 'alap-fejl', q: 'Mit mutat meg a `git status` parancs?',
+    a: ['Mely fájlok módosultak, melyek vannak commitra előkészítve, és melyeket nem követ a Git', 'A távoli tároló legfrissebb commitjait', 'A telepített Git verzióját', 'Az összes eddigi commit listáját'],
+    m: 'A commitok listáját a `git log` mutatja. A módosított fájlt a `git add` készíti elő (stage), a `git commit` pedig elmenti a helyi tárolóba.' },
+  { id: 'alap-051', t: 'alap-fejl', q: 'Mire való a Gitben egy új ág (branch)?',
+    a: ['Egy változtatás a fő ágtól elkülönítve készülhet, és csak kész állapotban kerül vissza (merge)', 'A tároló biztonsági mentésére egy másik szerverre', 'A régi commitok végleges törlésére', 'Arra, hogy a tárolót csak olvasni lehessen'],
+    m: 'Létrehozás és átváltás: `git switch -c uj-funkcio` (régebben `git checkout -b`). A kész ágat a `git merge` olvasztja be, GitHubon jellemzően egy pull requesten keresztül.' },
+  { id: 'alap-052', t: 'alap-fejl', q: 'Mire való a `.gitignore` fájl egy Git-tárolóban?',
+    a: ['Felsorolja, mely fájlokat és mappákat ne kövessen a Git (például jelszót tartalmazó beállítófájlt, naplókat)', 'A tárolóból kitiltott felhasználók listája', 'A fordításkor figyelmen kívül hagyott hibák listája', 'A törölt commitok gyűjtőhelye'],
+    m: 'Ami egyszer bekerült egy nyilvános tárolóba, az az előzményekben is megmarad. Ezért a titkos kulcsokat, a `.env` fájlt és a fordítás kimenetét eleve ki kell zárni.' },
+  { id: 'alap-053', t: 'alap-fejl', q: 'Melyik CSS-tulajdonság állítja be a szöveg színét?',
+    a: ['`color`', '`background-color`', '`font-color`', '`text-color`'],
+    m: 'A `font-color` és a `text-color` nem létező tulajdonság. A háttér színe `background-color`, a betűméret `font-size`. Példa: `p { color: #333; }`.' },
+  { id: 'alap-054', t: 'alap-fejl', q: 'Mi a különbség a CSS-ben a `.menu` és a `#menu` szelektor között?',
+    a: ['A `.menu` a `class="menu"` osztályú elemeket jelöli (több is lehet), a `#menu` az `id="menu"` azonosítójú elemet (oldalanként egy)', 'A `.menu` csak linkekre, a `#menu` csak képekre vonatkozik', 'A `#menu` megjegyzés, a böngésző figyelmen kívül hagyja', 'Nincs különbség, mindkettő az osztályt jelöli'],
+    m: 'Az azonosítónak az oldalon belül egyedinek kell lennie, az osztály sok elemen ismétlődhet. A Bootstrap is osztályokkal dolgozik (pl. `btn btn-primary`).' },
+  { id: 'alap-055', t: 'alap-fejl', q: 'Melyik HTML-szerkezet készít pontokkal jelölt (nem számozott) felsorolást?',
+    a: ['`<ul>`, benne `<li>` elemekkel', '`<ol>`, benne `<li>` elemekkel', '`<list>`, benne `<item>` elemekkel', '`<table>`, benne `<tr>` elemekkel'],
+    m: 'Az `ul` (unordered list) pontokkal, az `ol` (ordered list) számozva jelenik meg. A lista elemei mindkettőben `li`-k.' },
+  { id: 'alap-056', t: 'alap-fejl', q: 'Melyik lekérdezés adja vissza a `diakok` tábla összes sorát név szerint ábécérendben?',
+    a: ['`SELECT * FROM diakok ORDER BY nev;`', '`SELECT * FROM diakok SORT BY nev;`', '`SELECT * FROM diakok GROUP BY nev;`', '`SELECT nev FROM diakok WHERE ABC;`'],
+    m: 'Az `ORDER BY` alapból növekvő sorrendbe (`ASC`) rendez, fordítva: `ORDER BY nev DESC`. A `GROUP BY` csoportosít, és összesítő függvényekkel (`COUNT`, `SUM`) együtt használják.' },
+  { id: 'alap-057', t: 'alap-fejl', q: 'Mit ad vissza a `SELECT COUNT(*) FROM diakok;` lekérdezés?',
+    a: ['A `diakok` tábla sorainak számát', 'A tábla oszlopainak számát', 'A tábla összes adatát', 'A legnagyobb azonosítót a táblában'],
+    m: 'Feltétellel is használható: `SELECT COUNT(*) FROM diakok WHERE osztaly = \'13A\';`. További összesítő függvények: `SUM`, `AVG`, `MIN`, `MAX`.' },
+  { id: 'alap-058', t: 'alap-fejl', q: 'Mi a szerepe egy reszponzív oldalon a `<meta name="viewport" content="width=device-width, initial-scale=1">` sornak?',
+    a: ['A mobilböngésző a készülék valódi szélességével jeleníti meg az oldalt, nem egy lekicsinyített asztali nézettel', 'Letiltja az oldal megjelenítését mobilon', 'Megadja az oldal keresőknek szánt leírását', 'Betölti a Bootstrap CSS-fájlját'],
+    m: 'E sor nélkül a telefon egy kb. 980 px széles asztali oldalt rajzol, és összezsugorítja, így a media query-k sem a valódi képernyőméretre reagálnak. A keresőknek szóló leírás a `<meta name="description">`.' },
+  { id: 'alap-059', t: 'alap-fejl', q: 'Mi a kritikus út egy projekt ütemtervében?',
+    a: ['Azoknak az egymásra épülő feladatoknak a sora, amelyek bármelyikének csúszása a teljes projektet késlelteti', 'A projekt legdrágább feladata', 'A projektvezető által jóváhagyott feladatok listája', 'Az a feladat, amelyet elsőként kell elkezdeni'],
+    m: 'A kritikus úton lévő feladatoknak nincs tartalékidejük. A többi feladat valamennyit csúszhat anélkül, hogy a határidő veszélybe kerülne. A Gantt-diagramon általában kiemelt színnel jelölik.' },
+  { id: 'alap-060', t: 'alap-fejl', q: 'Mi a mérföldkő (milestone) egy projekt ütemtervében?',
+    a: ['Fontos ellenőrzési pont nulla időtartammal, például „a szerver üzemkész”', 'A projekt leghosszabb feladata', 'A projekt teljes költségvetése', 'Egy feladat, amelyet szükség esetén ki lehet hagyni'],
+    m: 'A Gantt-diagramon jellemzően rombusz jelöli. A mérföldkövek segítenek ellenőrizni, hogy a projekt tartja-e az ütemtervet.' },
+
+  /* ---------- Elektrotechnikai alapok (bővítés) ---------- */
+  { id: 'alap-061', t: 'alap-elek', q: 'Egy 230 V-os hálózatról működő készülék 2 A áramot vesz fel. Mekkora a teljesítménye (ohmos terhelést feltételezve)?',
+    a: ['460 W', '115 W', '232 W', '920 W'],
+    m: 'P = U · I = 230 V · 2 A = **460 W**. Egy szünetmentes tápegység (UPS) méretezésénél ezért kell összeadni a rákötött eszközök teljesítményét.' },
+  { id: 'alap-062', t: 'alap-elek', q: 'Egy ellenálláson 5 V feszültség esik, és 20 mA áram folyik át rajta. Mekkora az ellenállása?',
+    a: ['250 Ω', '100 Ω', '4 Ω', '2,5 kΩ'],
+    m: 'R = U / I = 5 V / 0,02 A = **250 Ω**. Mindig alapmértékegységre (V, A) váltva számolj: 20 mA = 0,02 A.' },
+  { id: 'alap-063', t: 'alap-elek', q: 'Mit mér a multiméter „V~” (ACV) állásban?',
+    a: ['Váltakozó feszültséget', 'Egyenfeszültséget', 'Áramerősséget', 'Ellenállást'],
+    m: 'Az egyenfeszültség állása a „V=” vagy DCV, ezzel mérhető például egy elem vagy a számítógép-tápegység kimenete. A hálózati 230 V váltakozó feszültség.' },
+  { id: 'alap-064', t: 'alap-elek', q: 'Mit tárol a kondenzátor?',
+    a: ['Elektromos töltést, vagyis energiát elektromos térben', 'Energiát mágneses térben', 'Kémiai energiát, mint egy akkumulátor', 'Hőenergiát, mint egy hűtőborda'],
+    m: 'Mágneses térben a tekercs tárol energiát, kémiai formában az akkumulátor. A nagy kondenzátorok kikapcsolás után is töltve maradhatnak, ezért a tápegységet nem szabad szétszedni.' },
+  { id: 'alap-065', t: 'alap-elek', q: 'Mi a dióda legfontosabb tulajdonsága?',
+    a: ['Az áramot csak az egyik irányba (nyitóirányban) vezeti', 'Mindkét irányba egyformán vezet', 'Felerősíti a jelet', 'Energiát tárol, mint egy akkumulátor'],
+    m: 'Ezért használják egyenirányításra: a tápegységben így lesz a váltakozó áramból egyenáram. A LED is dióda, amely nyitóirányban fényt bocsát ki. Erősíteni a tranzisztor tud.' },
+  { id: 'alap-066', t: 'alap-elek', q: 'Mi a biztosíték (olvadóbiztosító) feladata?',
+    a: ['Túl nagy áramnál megszakítja az áramkört, így megelőzi a vezetékek túlmelegedését és a tüzet', 'Állandó szinten tartja a feszültséget', 'Áramszünetkor átveszi az ellátást', 'Kiszűri a hálózati zajt'],
+    m: 'Az olvadóbiztosító egyszer használatos, a kismegszakító visszakapcsolható. Áramszünetkor a UPS segít, zavarszűrésre a túlfeszültség-védős elosztó való.' },
+  { id: 'alap-067', t: 'alap-elek', q: 'Mi a védőföldelés célja egy számítógép fémházán?',
+    a: ['Ha hiba miatt feszültség kerül a házra, az áram a földbe folyik, és lekapcsol a védelem, így a ház érintése nem veszélyes', 'Növeli a számítógép teljesítményét', 'Csökkenti a ventilátorok zaját', 'Erősíti a Wi-Fi jelét'],
+    m: 'A háromeres tápkábel zöld-sárga ere a védőföld. Az áram-védőkapcsoló (FI-relé) a földbe elfolyó áramot érzékeli, és lekapcsolja az áramkört.' },
+
+  /* ---------- Számrendszerek, adatmennyiség ---------- */
+  { id: 'alap-068', t: 'alap-szam', q: 'Hány bitnek felel meg pontosan egy hexadecimális számjegy?',
+    a: ['4', '2', '8', '16'],
+    m: '16 = 2⁴, ezért egy hexa számjegy (0–F) pontosan 4 bit, egy bájt pedig két hexa számjegy (pl. 1111 1111 = FF). Egy oktális számjegy 3 bitnek felel meg.' },
+  { id: 'alap-069', t: 'alap-szam', q: 'Az internetszolgáltató 100 Mb/s letöltési sebességet ígér. Elméletileg legfeljebb hány megabájt jön le másodpercenként?',
+    a: ['12,5 MB', '100 MB', '800 MB', '1 MB'],
+    m: 'A kis b a bit, a nagy B a bájt, és 1 bájt = 8 bit: 100 Mb/s ÷ 8 = **12,5 MB/s**. A valóságban a protokollok többletadata miatt ennél valamivel kevesebb.' },
+  { id: 'alap-070', t: 'alap-szam', q: 'Melyik karakterkódolás tudja egyszerre a magyar ékezetes betűket, a cirill betűket és az emojikat is?',
+    a: ['UTF-8 (Unicode)', 'ASCII', 'ISO-8859-2 (Latin-2)', 'Windows-1250'],
+    m: 'Az ASCII 7 bites, ékezetek nélkül. A Latin-2 és a Windows-1250 egy bájton csak a közép-európai betűket fedi le. Az UTF-8 változó hosszúságú (1–4 bájt), a mai weboldalak túlnyomó többsége ezt használja.' },
+  { id: 'alap-071', t: 'alap-szam', q: 'Milyen színt ad a weboldalon a `#FF0000` színkód?',
+    a: ['Tiszta vöröset', 'Tiszta zöldet', 'Fehéret', 'Feketét'],
+    m: 'A kód három bájt: vörös, zöld és kék (RGB), mindegyik 00–FF, azaz 0–255. Az FF0000-ban a vörös a maximumon van, a másik kettő 0. A `#FFFFFF` fehér, a `#000000` fekete, a `#00FF00` zöld.' },
+  { id: 'alap-072', t: 'alap-szam', q: 'Miről látszik azonnal, hogy egy bináris szám páros?',
+    a: ['Az utolsó (legkisebb helyi értékű) bitje 0', 'Az első bitje 1', 'Páros számú 1-es van benne', 'Pontosan 8 bitből áll'],
+    m: 'Az utolsó bit helyi értéke 2⁰ = 1, az összes többié páros szám. Például 1010₂ = 10, páros; 1011₂ = 11, páratlan.' },
+  { id: 'alap-073', t: 'alap-szam', q: 'Hány bites a MAC-cím, és hány hexadecimális számjeggyel írják le?',
+    a: ['48 bit, 12 hexadecimális számjegy', '32 bit, 8 hexadecimális számjegy', '64 bit, 16 hexadecimális számjegy', '128 bit, 32 hexadecimális számjegy'],
+    m: 'Például `00:1A:2B:3C:4D:5E`: 6 bájt, bájtonként 2 hexa számjegy. Az első 3 bájt a gyártó azonosítója (OUI). Az IPv4-cím 32, az IPv6-cím 128 bites.' },
+
+  /* ---------- Csatlakozók, kábelezés ---------- */
+  { id: 'alap-074', t: 'alap-kabel', q: 'Miben különbözik a T568A és a T568B bekötési szabvány?',
+    a: ['A narancs és a zöld érpár helye fel van cserélve', 'A T568B csak optikai kábelhez való', 'A T568A-ban csak 4 ér van bekötve', 'A T568B árnyékolt, a T568A árnyékolatlan kábelhez készült'],
+    m: 'T568B: narancsfehér, narancs, zöldfehér, kék, kékfehér, zöld, barnafehér, barna. A T568A-ban a narancs és a zöld pár helyet cserél. Ha a kábel két vége azonos szabvány szerint készül, egyenes kábel lesz, ha különböző szerint, keresztkábel.' },
+  { id: 'alap-075', t: 'alap-kabel', q: 'A hagyományos szabály szerint melyik kapcsolathoz kell keresztkábel (crossover)?',
+    a: ['Két számítógép közvetlen összekötéséhez', 'Számítógép és switch között', 'Router és switch között', 'Számítógép és fali aljzat között'],
+    m: 'Azonos szerepű eszközök (PC–PC, switch–switch, PC–router) közé kereszt-, különbözők (PC–switch, router–switch) közé egyenes kábel kell. A mai eszközök többsége támogatja az Auto-MDIX-et, és magától átáll, de a vizsgákon a szabályt kérdezik.' },
+  { id: 'alap-076', t: 'alap-kabel', q: 'Mi az SFP modul?',
+    a: ['Cserélhető adó-vevő modul, amellyel egy switch vagy router portja optikai (vagy réz) kábelhez illeszthető', 'RAID-vezérlő bővítőkártya', 'A tápegység túlfeszültség-védelme', 'Vezeték nélküli hozzáférési pont'],
+    m: 'Az SFP (Small Form-factor Pluggable) működés közben is cserélhető. A modul típusa szabja meg a közeget és a távolságot (például többmódusú szál rövid, egymódusú hosszú távra). Gyorsabb változatai az SFP+ (10 Gbit/s) és a QSFP.' },
+  { id: 'alap-077', t: 'alap-kabel', q: 'Hány érpár van egy szabványos Cat5e vagy Cat6 UTP kábelben?',
+    a: ['4 (8 ér)', '2 (4 ér)', '1 (2 ér)', '8 (16 ér)'],
+    m: 'A 100 Mbit/s-os Ethernet csak 2 érpárt használ, a gigabites (1000BASE-T) mind a 4-et. Ezért egy hibásan krimpelt kábelen a kapcsolat gyakran 100 Mbit/s-ra esik vissza.' },
+  { id: 'alap-078', t: 'alap-kabel', q: 'Mi a különbség az UTP és az árnyékolt (STP, F/UTP, S/FTP) csavart érpáras kábel között?',
+    a: ['Az UTP árnyékolatlan, az árnyékolt kábelben fémfólia vagy fonat védi az érpárokat a zavaroktól', 'Az UTP optikai, az STP réz', 'Az UTP csak telefonhoz, az STP csak hálózathoz való', 'Az STP-ben nincsenek megcsavarva az erek'],
+    m: 'Árnyékolt kábel erősen zavart (pl. ipari) környezetbe kell, és csak akkor ér valamit, ha az árnyékolás földelve van. Vigyázz: a kábelezésben az STP a Shielded Twisted Pair, a kapcsolásnál viszont a Spanning Tree Protocol rövidítése.' },
+  { id: 'alap-079', t: 'alap-kabel', q: 'Mi a patch panel szerepe a rendezőszekrényben?',
+    a: ['Ezen végződnek a falban futó kábelek, és rövid patch kábelekkel köthetők át a switch portjaira', 'Ez osztja el az áramot a szekrény eszközei között', 'Ez hűti a szekrényben lévő switcheket', 'Ez erősíti fel a hálózati jelet a hosszú kábeleken'],
+    m: 'A fix kábelezés így nem mozdul, az átkötés csak a rövid patch kábeleken történik. Ettől rendezett és jól dokumentálható a szekrény, egy hibás port pedig gyorsan megtalálható.' },
+
+  /* ---------- Operációs rendszerek ---------- */
+  { id: 'alap-080', t: 'alap-os', q: 'Mi a különbség a növekményes (incremental) és a különbözeti (differential) mentés között?',
+    a: ['A növekményes a legutóbbi bármilyen mentés óta, a különbözeti a legutóbbi teljes mentés óta változott fájlokat menti', 'A növekményes mindig mindent ment, a különbözeti csak a rendszerfájlokat', 'A különbözeti mentésből teljes mentés nélkül is visszaállítható minden', 'A kettő ugyanaz, csak a gyártók másként nevezik'],
+    m: 'Visszaállításhoz növekményesnél a teljes mentés és az összes azóta készült növekményes kell, különbözetinél csak a teljes és az utolsó különbözeti. A növekményes kisebb és gyorsabban készül, a különbözeti gyorsabban állítható vissza.' },
+  { id: 'alap-081', t: 'alap-os', q: 'Melyik Windows-parancs listázza ki a parancssorban a futó folyamatokat?',
+    a: ['`tasklist`', '`ps aux`', '`taskmgr /list`', '`netstat`'],
+    m: 'Folyamat leállítása: `taskkill /PID 1234` vagy `taskkill /IM notepad.exe`. Linuxon a `ps aux` és a `kill` a megfelelője. A `netstat` a hálózati kapcsolatokat mutatja.' },
+  { id: 'alap-082', t: 'alap-os', q: 'Mit ment el a Windows rendszer-visszaállítási pontja?',
+    a: ['A rendszerfájlok, a beállításjegyzék (registry) és a telepített programok állapotát, a személyes fájlokat nem', 'A felhasználók összes személyes fájlját', 'A teljes lemezt bitről bitre', 'Csak a böngésző könyvjelzőit'],
+    m: 'Egy rosszul sikerült driver- vagy programtelepítés után vissza lehet vele állni. Mentésnek nem elég: a dokumentumokat külön (Fájlelőzmények, külső lemez, felhő) kell menteni.' },
+
+  /* ---------- Hardver ---------- */
+  { id: 'alap-083', t: 'alap-hw', q: 'Mi a különbség az M.2 csatlakozós SATA és NVMe SSD között?',
+    a: ['Az NVMe a PCI Express buszon kommunikál, ezért többszörösen gyorsabb; az M.2 SATA olyan gyors, mint egy hagyományos SATA SSD', 'Az NVMe merevlemez, a SATA SSD', 'Csak a méretük különbözik, a sebességük azonos', 'Az M.2 SATA a gyorsabb, mert közvetlenül a processzorhoz csatlakozik'],
+    m: 'A SATA III elméleti határa kb. 600 MB/s, egy PCIe 4.0 ×4-es NVMe SSD 7000 MB/s körül is tud. Vásárlás előtt meg kell nézni, hogy az alaplap M.2 foglalata melyiket támogatja.' },
+  { id: 'alap-084', t: 'alap-hw', q: 'Melyik bővítőbuszon csatlakozik ma a videókártya az alaplaphoz?',
+    a: ['PCI Express (×16-os foglalat)', 'AGP', 'SATA', 'ISA'],
+    m: 'Az AGP és az ISA régi, ma már nem használt busz, a SATA a háttértárakhoz való. A PCIe sávokból (lane) áll: a ×16-os foglalat 16 sávot ad, egy hálózati kártyának ×1 vagy ×4 is elég.' },
 
   /* =====================================================================
    * II. HÁLÓZATOK
@@ -539,12 +656,16 @@ const RSZ_SAJAT = [
 
 /* Összeállítás: saját kérdések + párosítás, kiegészítés, szakmai angol +
  * a tananyagokból írt közös kérdések + az infokommunikációs bankból átvett
- * kérdések, mind az új témákkal */
+ * kérdések, mind az új témákkal. A közös kérdések közül a beírósak
+ * kiegészítésként jelennek meg; az rsz: false jelűek csak a Gyakorlóban. */
 const RSZ_TANANYAG_TEMA = new Map(TANANYAG_TEMAK.map((t) => [t.id, t.rsz]));
+const RSZ_KOZOS = TANANYAG_KERDESEK
+  .filter((k) => k.rsz !== false)
+  .map(({ rsz, ...k }) => ({ ...k, t: rsz || RSZ_TANANYAG_TEMA.get(k.t), ...(k.be ? { tipus: 'kieg' } : {}) }));
 const RSZ_KERDESEK = [
   ...RSZ_SAJAT,
   ...RSZ_TIPUSOS,
-  ...TANANYAG_KERDESEK.map((k) => ({ ...k, t: RSZ_TANANYAG_TEMA.get(k.t) })),
+  ...RSZ_KOZOS,
   ...VERSENY_KERDESEK
     .filter((k) => (RSZ_ATVETEL[k.t] && !RSZ_KIHAGY.includes(k.id)) || RSZ_EGYENKENT[k.id])
     .map((k) => ({ ...k, t: RSZ_EGYENKENT[k.id] || RSZ_ATVETEL[k.t] }))
