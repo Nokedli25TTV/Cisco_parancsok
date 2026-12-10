@@ -85,6 +85,19 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
   szerkezete és pontozhatósága, a számolós generátorok kimenete.
 
 ### Változott
+- **Gyakorló: új kvíz és próbavizsga.**
+  - **Beállítás:** a témák tantárgyanként csoportosítva, egy kattintással ki-be kapcsolhatók.
+    Minden témánál látszik a kérdések száma és az eddigi eredményed. A kérdésszám szabadon
+    állítható csúszkával, ± gombokkal vagy gyors értékekkel (kvíz: 5–50, vizsga: 10–60, és
+    „Mind”), de legfeljebb annyi, ahány kérdés a kijelölt témákban van. Az oldal megjegyzi a
+    legutóbbi beállítást. Telefonon az indítógomb alul marad.
+  - **Kvíz:** a haladásjelző kérdésenként zöldre vagy pirosra vált. Nagyobb kérdés és
+    válaszkártyák, „Nem tudom” gomb. Telefonon a Tovább gomb alul marad, és nem takarja el a
+    magyarázatot.
+  - **Próbavizsga:** a haladásjelzőn bármelyik kérdésre oda lehet ugrani, és látszik, hány
+    kérdésre válaszoltál. Megerősítés után ki is lehet lépni.
+  - **Eredmény:** százalékos gyűrű, témánkénti bontás, a hibák vagy az összes kérdés
+    átnézése, valamint „Hibák gyakorlása” és „Új kör ugyanígy” gomb.
 - A Gyakorlóban a kérdésekben és a válaszokban is kódként és félkövéren jelenik meg a jelölt
   szöveg (eddig csak a magyarázatban).
 - A Verseny rendszerüzemeltető témáinak neve követi a bővülést: „Forgalomirányítás, OSPF, EIGRP”,

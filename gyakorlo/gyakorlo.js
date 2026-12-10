@@ -246,82 +246,254 @@ function viewMenu() {
 /* =========================================================================
  * 5. KVÍZ ÉS PRÓBAVIZSGA
  * ========================================================================= */
+/* ---------- Beállító: témák, kérdésszám, extrák ---------- */
+const SETUP_KEY = 'hub-gyakorlo-beallitas';   // { kviz | vizsga: { temak: [...] | 'mind', n, mind, extras } }
+const COUNT_PRESETS = { kviz: [5, 10, 15, 20, 30, 50], vizsga: [10, 15, 20, 30, 45, 60] };
+
+/** Kis vonalas ikonok a kvízhez (24 × 24) */
+const GY_IKON = {
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  minus: '<path d="M6 12h12"/>',
+  plus: '<path d="M12 6v12M6 12h12"/>',
+  tovabb: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  vissza: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  ora: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  ujra: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>'
+};
+const gyIkon = (nev, cls = '') => `<svg class="gy-ic${cls ? ` ${cls}` : ''}" viewBox="0 0 24 24" aria-hidden="true">${GY_IKON[nev]}</svg>`;
+
+/** A Linux-csoporton belül a "Linux: " előtag fölösleges */
+function rovidNev(t) {
+  const s = t.nev.replace(/^Linux:\s*/, '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Eddigi eredmény egy témában (legalább 3 válasz után): { pct, szint, ok, ossz } */
+function temaEredmeny(stats, id) {
+  const s = stats[id];
+  if (!s || s.ossz < 3) return null;
+  const pct = Math.round((s.ok / s.ossz) * 100);
+  return { pct, szint: pct >= 80 ? 'jo' : pct >= 50 ? 'kozepes' : 'gyenge', ok: s.ok, ossz: s.ossz };
+}
+
+const gyBox = `<span class="gy-box" aria-hidden="true">${gyIkon('check', 'gy-ic-check')}${gyIkon('minus', 'gy-ic-mixed')}</span>`;
+
 function viewQuizSetup(mode) {
   const isExam = mode === 'vizsga';
-  const selected = new Set(TEMAK.map((t) => t.id));
+  const ids = TEMAK.map((t) => t.id);
   const counts = {};
   KERDESEK.forEach((k) => { counts[k.t] = (counts[k.t] || 0) + 1; });
-  let count = isExam ? 20 : 10;
-  const extras = { parancs: true, alhalo: true };
+  const stats = store.get(STAT_KEY, {}).temak || {};
+
+  // Az előző beállítás visszatöltése (ami azóta megszűnt, azt kihagyjuk)
+  const saved = (store.get(SETUP_KEY, {}) || {})[mode] || {};
+  const savedTemak = Array.isArray(saved.temak) ? saved.temak.filter((id) => ids.includes(id)) : [];
+  const selected = new Set(saved.temak === 'mind' || !savedTemak.length ? ids : savedTemak);
+  let want = Number(saved.n) > 0 ? Math.round(Number(saved.n)) : (isExam ? 20 : 10);
+  let mind = saved.mind === true;
+  const savedExtras = saved.extras || {};
+  const extras = { parancs: savedExtras.parancs !== false, alhalo: savedExtras.alhalo !== false };
+  let count = 0;
+
+  // Témák tantárgyanként
+  const groups = [];
+  TEMAK.forEach((t) => {
+    let g = groups.find((x) => x.nev === t.targy);
+    if (!g) groups.push(g = { nev: t.targy, temak: [] });
+    g.temak.push(t);
+  });
+
+  const topicRow = (t) => {
+    const e = temaEredmeny(stats, t.id);
+    const n = counts[t.id] || 0;
+    return `<button class="gy-topic" type="button" role="checkbox" aria-checked="${selected.has(t.id)}" data-id="${esc(t.id)}"
+      aria-label="${esc(t.nev)}, ${n} kérdés${e ? `, eddig ${e.pct}% jó` : ''}">
+      ${gyBox}
+      <span class="gy-topic-name">${esc(rovidNev(t))}</span>
+      ${e ? `<span class="gy-topic-score" data-szint="${e.szint}" title="Eddig ${e.pct}% jó (${e.ok} / ${e.ossz})">${e.pct}%</span>` : ''}
+      <span class="gy-topic-count">${n}</span>
+    </button>`;
+  };
 
   setView(`
-    <div class="stage">
+    <div class="gy-wrap">
       ${backLink}
       <div class="page-head">
         <h1 class="page-title">${isExam ? 'Próbavizsga' : 'Kvíz'}</h1>
         <p class="page-sub">${isExam
-          ? 'Időre megy, kérdésenként egy perc. Közben nincs visszajelzés, a végén kapsz százalékot, jegyet rendes és szigorú határok szerint is, és átnézheted a hibáidat.'
+          ? 'Időre megy, kérdésenként egy perc. Közben nincs visszajelzés; a végén százalékot, jegyet és a hibáid listáját kapod.'
           : 'Minden válasz után rögtön látod a megoldást és a magyarázatot.'}</p>
       </div>
-      <div class="panel setup">
-        <div class="setup-group">
-          <span class="label">Témák</span>
-          ${chipsHtml(TEMAK, selected, counts)}
-        </div>
-        ${isExam ? `
-        <div class="setup-group">
-          <span class="label">Kerüljön bele</span>
-          <div class="chip-row" id="extras">
-            <button class="chip" type="button" data-id="parancs" aria-pressed="true">Parancsbeírás</button>
-            <button class="chip" type="button" data-id="alhalo" aria-pressed="true">Alhálózat-számítás</button>
+
+      <div class="gy-setup">
+        <section class="panel gy-topics" aria-labelledby="gyTemakCim">
+          <div class="gy-sec-head">
+            <h2 class="gy-sec-title" id="gyTemakCim">Témák</h2>
+            <span class="gy-sec-note" id="topicSum"></span>
+            <button class="gy-link" type="button" id="toggleAll"></button>
           </div>
-          <p id="extrasNote" class="section-note" style="margin-top:8px" hidden>Parancsbeírás és alhálózat-számítás csak hálózati téma mellett kerül a vizsgába.</p>
-        </div>` : ''}
-        <div class="setup-group">
-          <span class="label">Kérdések száma</span>
-          <div class="chip-row" id="counts">
-            ${(isExam ? [10, 20, 30] : [5, 10, 20]).map((n) => `<button class="chip" type="button" data-n="${n}" aria-pressed="${n === count}">${n}</button>`).join('')}
+          ${groups.map((g, gi) => `
+            <div class="gy-group">
+              <button class="gy-group-head" type="button" role="checkbox" aria-checked="true" data-group="${gi}">
+                ${gyBox}
+                <span class="gy-group-name">${esc(g.nev)}</span>
+                <span class="gy-group-meta" data-group-meta="${gi}"></span>
+              </button>
+              <div class="gy-topic-list">${g.temak.map(topicRow).join('')}</div>
+            </div>`).join('')}
+        </section>
+
+        <div class="gy-side">
+          <section class="panel gy-count" aria-labelledby="gySzamCim">
+            <div class="gy-sec-head">
+              <h2 class="gy-sec-title" id="gySzamCim">Kérdések száma</h2>
+              <div class="gy-stepper">
+                <button class="gy-step" type="button" data-step="-1" aria-label="Eggyel kevesebb kérdés">${gyIkon('minus')}</button>
+                <output class="gy-count-num" id="countOut" for="countRange" aria-live="polite"></output>
+                <button class="gy-step" type="button" data-step="1" aria-label="Eggyel több kérdés">${gyIkon('plus')}</button>
+              </div>
+            </div>
+            <input class="gy-range" id="countRange" type="range" min="1" max="1" step="1" value="1" aria-labelledby="gySzamCim">
+            <div class="gy-presets" id="counts">
+              ${COUNT_PRESETS[mode].map((n) => `<button class="gy-preset" type="button" data-n="${n}" aria-pressed="false">${n}</button>`).join('')}
+              <button class="gy-preset" type="button" data-n="mind" aria-pressed="false"></button>
+            </div>
+          </section>
+
+          ${isExam ? `
+          <section class="panel gy-extras" aria-labelledby="gyExtraCim">
+            <h2 class="gy-sec-title" id="gyExtraCim">Kerüljön bele</h2>
+            <div id="extras">
+              <button class="gy-switch" type="button" role="switch" aria-checked="true" data-id="parancs">
+                <span class="gy-switch-text"><b>Parancsbeírás</b><small>IOS-parancsot kell begépelni</small></span>
+                <span class="gy-switch-track" aria-hidden="true"><span></span></span>
+              </button>
+              <button class="gy-switch" type="button" role="switch" aria-checked="true" data-id="alhalo">
+                <span class="gy-switch-text"><b>Alhálózat-számítás</b><small>Címet, maszkot kell kiszámolni</small></span>
+                <span class="gy-switch-track" aria-hidden="true"><span></span></span>
+              </button>
+            </div>
+            <p id="extrasNote" class="gy-note" hidden>Ezek csak hálózati téma mellett kerülnek a vizsgába.</p>
+          </section>` : ''}
+
+          <div class="panel gy-launch">
+            <div class="gy-summary">
+              <p class="gy-summary-main"><b id="sumN">0</b> kérdés</p>
+              <p class="gy-summary-sub" id="sumSub"></p>
+            </div>
+            <button id="start" class="btn btn-primary gy-start" type="button">Indítás ${gyIkon('tovabb')}</button>
+            <p class="gy-hint" id="startHint" hidden>Válassz legalább egy témát.</p>
           </div>
         </div>
-        <div><button id="start" class="btn btn-primary" type="button">Indítás</button></div>
       </div>
     </div>`);
+
+  const $ = (sel) => main.querySelector(sel);
+  const range = $('#countRange');
 
   /** Vizsgán: az extrák csak akkor választhatók, ha a kijelölt témák mellett jöhetnek */
   function updateExtras() {
     if (!isExam) return;
     const temak = [...selected];
     const avail = { parancs: vizsgaParancsok(temak).length > 0, alhalo: vizsgaAlhalo(temak) };
-    main.querySelectorAll('#extras .chip').forEach((chip) => {
-      const ok = avail[chip.dataset.id];
-      chip.disabled = !ok;
-      chip.setAttribute('aria-pressed', String(ok && extras[chip.dataset.id]));
+    main.querySelectorAll('#extras .gy-switch').forEach((sw) => {
+      const ok = avail[sw.dataset.id];
+      sw.disabled = !ok;
+      sw.setAttribute('aria-checked', String(ok && extras[sw.dataset.id]));
     });
-    main.querySelector('#extrasNote').hidden = avail.parancs && avail.alhalo;
+    $('#extrasNote').hidden = avail.parancs && avail.alhalo;
   }
 
-  bindChips(main.querySelector('[data-chips]'), selected, updateExtras);
-  updateExtras();
+  function update() {
+    const max = [...selected].reduce((n, id) => n + (counts[id] || 0), 0);
+    count = max ? (mind ? max : Math.min(want, max)) : 0;
 
-  main.querySelector('#counts').addEventListener('click', (e) => {
-    const chip = e.target.closest('.chip');
-    if (!chip) return;
-    count = Number(chip.dataset.n);
-    main.querySelectorAll('#counts .chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-  });
-
-  if (isExam) {
-    main.querySelector('#extras').addEventListener('click', (e) => {
-      const chip = e.target.closest('.chip');
-      if (!chip || chip.disabled) return;
-      extras[chip.dataset.id] = !extras[chip.dataset.id];
-      chip.setAttribute('aria-pressed', String(extras[chip.dataset.id]));
+    // Témák és csoportfejek
+    main.querySelectorAll('.gy-topic').forEach((b) => b.setAttribute('aria-checked', String(selected.has(b.dataset.id))));
+    groups.forEach((g, gi) => {
+      const sel = g.temak.filter((t) => selected.has(t.id));
+      const q = sel.reduce((n, t) => n + (counts[t.id] || 0), 0);
+      $(`[data-group="${gi}"]`).setAttribute('aria-checked', !sel.length ? 'false' : sel.length === g.temak.length ? 'true' : 'mixed');
+      $(`[data-group-meta="${gi}"]`).textContent = `${sel.length}/${g.temak.length} téma · ${q} kérdés`;
     });
+    $('#topicSum').textContent = `${selected.size}/${TEMAK.length}`;
+    $('#toggleAll').textContent = selected.size === TEMAK.length ? 'Egyik sem' : 'Mind';
+
+    // Kérdésszám
+    range.max = String(Math.max(1, max));
+    range.value = String(Math.max(1, count));
+    range.disabled = !max;
+    range.style.setProperty('--p', `${max > 1 ? ((count - 1) / (max - 1)) * 100 : 100}%`);
+    $('#countOut').textContent = String(count);
+    $('[data-step="-1"]').disabled = count <= 1;
+    $('[data-step="1"]').disabled = count >= max;
+    main.querySelectorAll('#counts .gy-preset').forEach((b) => {
+      if (b.dataset.n === 'mind') {
+        b.textContent = `Mind · ${max}`;
+        b.disabled = !max;
+        b.setAttribute('aria-pressed', String(mind && max > 0));
+      } else {
+        const n = Number(b.dataset.n);
+        b.disabled = n > max;
+        b.setAttribute('aria-pressed', String(!mind && want === n && n <= max));
+      }
+    });
+
+    // Összegzés
+    updateExtras();
+    $('#sumN').textContent = String(count);
+    const ido = isExam ? `${count} perc időkeret` : `kb. ${Math.max(1, Math.round(count * 0.5))} perc`;
+    $('#sumSub').textContent = selected.size ? `${selected.size} témából · ${ido}` : 'Nincs kijelölt téma';
+    $('#start').disabled = !count;
+    $('#startHint').hidden = selected.size > 0;
   }
 
-  main.querySelector('#start').addEventListener('click', () => {
-    startRun(mode, buildItems([...selected], count, isExam ? extras : {}));
+  main.querySelector('.gy-setup').addEventListener('click', (e) => {
+    const topic = e.target.closest('.gy-topic');
+    const group = e.target.closest('[data-group]');
+    const preset = e.target.closest('.gy-preset');
+    const step = e.target.closest('.gy-step');
+    const sw = e.target.closest('.gy-switch');
+
+    if (topic) {
+      const id = topic.dataset.id;
+      if (selected.has(id)) selected.delete(id); else selected.add(id);
+    } else if (group) {
+      const g = groups[Number(group.dataset.group)];
+      const all = g.temak.every((t) => selected.has(t.id));
+      g.temak.forEach((t) => (all ? selected.delete(t.id) : selected.add(t.id)));
+    } else if (e.target.closest('#toggleAll')) {
+      if (selected.size === TEMAK.length) selected.clear(); else ids.forEach((id) => selected.add(id));
+    } else if (preset && !preset.disabled) {
+      if (preset.dataset.n === 'mind') mind = true;
+      else { want = Number(preset.dataset.n); mind = false; }
+    } else if (step && !step.disabled) {
+      want = Math.max(1, count + Number(step.dataset.step));
+      mind = false;
+    } else if (sw && !sw.disabled) {
+      extras[sw.dataset.id] = !extras[sw.dataset.id];
+    } else if (e.target.closest('#start')) {
+      if (!count) return;
+      const temak = [...selected];
+      const ex = isExam ? extras : {};
+      const all = store.get(SETUP_KEY, {}) || {};
+      all[mode] = { temak: temak.length === TEMAK.length ? 'mind' : temak, n: want, mind, ...(isExam ? { extras } : {}) };
+      store.set(SETUP_KEY, all);
+      const n = count;
+      startRun(mode, buildItems(temak, n, ex), () => buildItems(temak, n, ex));
+      return;
+    } else return;
+    update();
   });
+
+  range.addEventListener('input', () => {
+    want = Number(range.value);
+    mind = false;
+    update();
+  });
+
+  update();
 }
 
 /** A próbavizsga extrái csak a hozzájuk illő kvíztémák mellett jöhetnek:
@@ -349,91 +521,171 @@ function buildItems(temak, count, extras) {
   return shuffle(items);
 }
 
-function startRun(mode, items) {
+/** Feleletválasztós elem a válaszok új sorrendjével (a hibák újragyakorlásához) */
+function reshuffle(it) {
+  if (it.kind !== 'mc') return it;
+  const order = shuffle(it.options.map((_, i) => i));
+  return { ...it, options: order.map((i) => it.options[i]), correct: order.indexOf(it.correct) };
+}
+
+const kerdesTema = (it) => (it.tema === 'alhalo' ? 'Alhálózat-számítás' : temaNev(it.tema));
+
+/** "3 perc 12 mp" */
+function idoTartam(ms) {
+  const s = Math.max(1, Math.round(ms / 1000));
+  return s < 60 ? `${s} mp` : `${Math.floor(s / 60)} perc${s % 60 ? ` ${s % 60} mp` : ''}`;
+}
+
+const szintSzazalek = (pct) => (pct >= 80 ? 'jo' : pct >= 50 ? 'kozepes' : 'gyenge');
+
+/** Kvíz és próbavizsga futtatása. ujra(): ugyanilyen beállítású új kérdéssor (az eredménynél) */
+function startRun(mode, items, ujra) {
   if (!items.length) return;
   const isExam = mode === 'vizsga';
+  const total = items.length;
+  const segmented = total <= 40;               // ennél több kérdésnél sima csík a szakaszos helyett
   const run = {
     items,
     idx: 0,
     answers: items.map(() => null),
     shown: items.map(() => false),            // kvíz: megmutattuk-e már a megoldást
-    deadline: isExam ? Date.now() + items.length * 60000 : 0
+    start: Date.now(),
+    deadline: isExam ? Date.now() + total * 60000 : 0
   };
+  let lastIdx = -1;
 
   const answered = (i) => run.answers[i] !== null && run.answers[i] !== '';
   const isOk = (i) => answered(i) && run.items[i].check(run.answers[i]);
+  const answeredCount = () => run.answers.filter((_, i) => answered(i)).length;
 
   function timeText() {
     const left = Math.max(0, Math.round((run.deadline - Date.now()) / 1000));
     return { left, text: `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}` };
   }
 
+  /** Haladásjelző: kvízben szakaszonként zöld / piros, vizsgán a szakaszra kattintva oda lehet ugrani */
+  function trackHtml() {
+    if (!segmented) {
+      const done = isExam ? answeredCount() : run.shown.filter(Boolean).length;
+      return `<div class="gy-bar" role="progressbar" aria-label="Haladás" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}">
+        <span style="width:${(done / total) * 100}%"></span></div>`;
+    }
+    return `<div class="gy-track">${run.items.map((_, i) => {
+      let st = '';
+      if (!isExam && run.shown[i]) st = isOk(i) ? 'ok' : 'bad';
+      else if (isExam && answered(i)) st = 'done';
+      const attrs = `${st ? ` data-state="${st}"` : ''}${i === run.idx ? ' aria-current="step"' : ''}`;
+      return isExam
+        ? `<button class="gy-seg" type="button" data-go="${i}"${attrs} aria-label="${i + 1}. kérdés${answered(i) ? ', megválaszolva' : ''}"></button>`
+        : `<span class="gy-seg"${attrs}></span>`;
+    }).join('')}</div>`;
+  }
+
   function render() {
     const item = run.items[run.idx];
     const ans = run.answers[run.idx];
     const shown = run.shown[run.idx];
-    const lastOne = run.idx === run.items.length - 1;
+    const ok = shown && isOk(run.idx);
+    const lastOne = run.idx === total - 1;
     const t = isExam ? timeText() : null;
+    const uj = run.idx !== lastIdx;
+    lastIdx = run.idx;
 
     let body = '';
     if (item.kind === 'mc') {
-      body = `<div class="answers">${item.options.map((o, i) => {
+      body = `<div class="gy-answers" role="group" aria-labelledby="gyKerdes">${item.options.map((o, i) => {
         let state = '';
         if (shown && i === item.correct) state = 'ok';
         else if (shown && i === ans) state = 'bad';
-        else if (!shown && i === ans) state = 'picked';
-        return `<button class="answer" type="button" data-i="${i}"${state ? ` data-state="${state}"` : ''}${shown ? ' disabled' : ''}>
-          <kbd>${i + 1}</kbd><span>${rich(o)}</span></button>`;
+        else if (shown) state = 'dim';
+        else if (i === ans) state = 'picked';
+        const key = state === 'ok' ? gyIkon('check') : state === 'bad' ? gyIkon('x') : String(i + 1);
+        return `<button class="gy-answer" type="button" data-i="${i}"${state ? ` data-state="${state}"` : ''}${shown ? ' disabled' : ''}${!shown && isExam ? ` aria-pressed="${i === ans}"` : ''}>
+          <span class="gy-key" aria-hidden="true">${key}</span><span class="gy-answer-text">${rich(o)}</span></button>`;
       }).join('')}</div>`;
     } else {
-      const state = shown ? (isOk(run.idx) ? 'ok' : 'bad') : '';
-      body = `<form class="typed-row" id="typed">
+      const state = shown ? (ok ? 'ok' : 'bad') : '';
+      body = `<form class="gy-typed" id="typed">
         <input id="typedInput" class="field${item.mono ? ' mono' : ''}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
-          placeholder="${item.prompt ? 'Írd be a parancsot' : 'Írd be a választ'}" value="${esc(ans || '')}"${state ? ` data-state="${state}"` : ''}${shown ? ' readonly' : ''}>
-        ${isExam || shown ? '' : '<button class="btn" type="submit">Ellenőrzés</button>'}
+          aria-labelledby="gyKerdes" placeholder="${item.prompt ? 'Írd be a parancsot' : 'Írd be a választ'}" value="${esc(ans || '')}"${state ? ` data-state="${state}"` : ''}${shown ? ' readonly' : ''}>
+        ${isExam || shown ? '' : '<button class="btn btn-primary" type="submit">Ellenőrzés</button>'}
       </form>`;
     }
 
+    const skipped = shown && !answered(run.idx);
     const feedback = shown ? `
-      <div class="feedback" role="status">
-        <p class="feedback-title ${isOk(run.idx) ? 'ok' : 'bad'}">${isOk(run.idx) ? 'Helyes!' : `Nem jó. A megoldás: ${item.kind === 'mc' ? rich(item.solution) : esc(item.solution)}`}</p>
-        ${item.m ? `<p>${rich(item.m)}</p>` : ''}
+      <div class="gy-feedback" data-ok="${ok}" role="status">
+        <p class="gy-fb-title">${gyIkon(ok ? 'check' : 'x')}${ok ? 'Helyes!' : skipped ? 'Kihagytad' : 'Nem jó'}</p>
+        ${!ok && (item.kind !== 'mc' || skipped) ? `<p class="gy-fb-sol">Helyes válasz: <span class="${item.mono ? 'mono' : 'gy-strong'}">${item.kind === 'mc' ? rich(item.solution) : esc(item.solution)}</span></p>` : ''}
+        ${item.m ? `<p class="gy-fb-m">${rich(item.m)}</p>` : ''}
       </div>` : '';
 
+    let actions;
+    if (isExam) {
+      const done = answeredCount();
+      actions = `
+        <button class="btn" type="button" id="prev" aria-label="Előző kérdés"${run.idx === 0 ? ' disabled' : ''}>${gyIkon('vissza')}<span class="gy-hide-xs">Előző</span></button>
+        <span class="gy-actions-note">${done} / ${total} megválaszolva</span>
+        ${lastOne ? '' : `<button class="btn btn-primary" type="button" id="next">Következő ${gyIkon('tovabb')}</button>`}
+        <button class="btn${lastOne ? ' btn-primary' : ''}" type="button" id="finish">Befejezés</button>`;
+    } else {
+      actions = `
+        <span class="gy-keys">${shown ? '<kbd>Enter</kbd> tovább' : item.kind === 'mc' ? '<kbd>1</kbd>–<kbd>4</kbd> válasz' : '<kbd>Enter</kbd> ellenőrzés'}</span>
+        ${shown
+          ? `<button class="btn btn-primary" type="button" id="next">${lastOne ? 'Eredmény' : 'Tovább'} ${gyIkon('tovabb')}</button>`
+          : '<button class="btn gy-ghost" type="button" id="skip">Nem tudom</button>'}`;
+    }
+
     main.innerHTML = `
-      <div class="stage">
-        <div class="progress-line">
-          <span>${run.idx + 1} / ${run.items.length}</span>
-          <div class="bar"><span style="width:${((run.idx + (shown ? 1 : 0)) / run.items.length) * 100}%"></span></div>
-          ${isExam ? `<span id="timer" class="timer"${t.left <= 60 ? ' data-low' : ''}>${t.text}</span>` : ''}
+      <div class="gy-run" data-mode="${mode}">
+        <div class="gy-run-head">
+          <button class="icon-btn gy-exit" type="button" id="exit" aria-label="Kilépés" title="Kilépés">${gyIkon('x')}</button>
+          ${trackHtml()}
+          <span class="gy-pos" aria-label="${run.idx + 1}. kérdés a ${total}-ből"><b>${run.idx + 1}</b>/${total}</span>
+          ${isExam ? `<span class="gy-timer"${t.left <= 60 ? ' data-low' : ''}>${gyIkon('ora')}<span id="timer">${t.text}</span></span>` : ''}
         </div>
-        <div class="panel">
-          <p class="q-topic">${esc(item.tema === 'alhalo' ? 'Alhálózat-számítás' : temaNev(item.tema))}</p>
-          <h1 class="q-text">${rich(item.q)}</h1>
-          ${item.prompt ? `<p class="q-prompt">Itt állsz: <span class="mono">${esc(item.prompt)}</span></p>` : ''}
+        <article class="panel gy-card${uj ? ' gy-enter' : ''}">
+          <div class="gy-q-meta">
+            <span class="gy-tag">${esc(kerdesTema(item))}</span>
+            ${item.kind === 'typed' ? '<span class="gy-kind">beírós</span>' : ''}
+          </div>
+          <h1 class="gy-q" id="gyKerdes">${rich(item.q)}</h1>
+          ${item.prompt ? `<p class="gy-prompt">Itt állsz: <span class="mono">${esc(item.prompt)}</span></p>` : ''}
           ${body}
           ${feedback}
-        </div>
-        <div class="stage-foot">
-          ${isExam
-            ? `<button class="btn" type="button" id="prev"${run.idx === 0 ? ' disabled' : ''}>Előző</button>
-               <div class="btn-row">
-                 ${lastOne ? '' : '<button class="btn" type="button" id="next">Következő</button>'}
-                 <button class="btn${lastOne ? ' btn-primary' : ''}" type="button" id="finish">Befejezés</button>
-               </div>`
-            : `<a class="btn" href="#">Kilépés</a>
-               ${shown ? `<button class="btn btn-primary" type="button" id="next">${lastOne ? 'Eredmény' : 'Tovább'}</button>` : '<span></span>'}`}
-        </div>
+        </article>
+        <div class="gy-actions">${actions}</div>
       </div>`;
 
     const input = main.querySelector('#typedInput');
-    if (input && !shown) input.focus();
-    else if (shown) main.querySelector('#next').focus();
+    if (input && !shown) input.focus({ preventScroll: true });
+    else if (shown) {
+      main.querySelector('#next').focus({ preventScroll: true });
+      latszon();
+    }
+    if (uj) window.scrollTo(0, 0);
   }
 
-  /** Kvíz: a válasz lezárása és a megoldás megmutatása */
-  function reveal() {
-    if (run.shown[run.idx] || !answered(run.idx)) return;
+  /** A megoldás után a visszajelzés és a Tovább gomb is látsszon. Telefonon a gombsor
+   *  alul ragad, ott a visszajelzés alja ne csússzon alá. */
+  function latszon() {
+    const fb = main.querySelector('.gy-feedback');
+    const bar = main.querySelector('.gy-actions');
+    if (!fb || !bar) return;
+    const ragad = getComputedStyle(bar).position === 'sticky';
+    const kell = ragad
+      ? fb.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12
+      : bar.getBoundingClientRect().bottom - window.innerHeight + 16;
+    if (kell > 0) {
+      const sima = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+      window.scrollBy({ top: kell, behavior: sima ? 'smooth' : 'auto' });
+    }
+  }
+
+  /** Kvíz: a válasz lezárása és a megoldás megmutatása (kihagyásnál válasz nélkül) */
+  function reveal(skip) {
+    if (run.shown[run.idx] || (!skip && !answered(run.idx))) return;
+    if (skip) run.answers[run.idx] = null;
     run.shown[run.idx] = true;
     addStat(run.items[run.idx].tema, isOk(run.idx));
     render();
@@ -442,15 +694,22 @@ function startRun(mode, items) {
   function go(step) {
     const next = run.idx + step;
     if (next < 0) return;
-    if (next >= run.items.length) { if (!isExam) finish(); return; }   // vizsgát csak a Befejezés gomb zár le
+    if (next >= total) { if (!isExam) finish(); return; }   // vizsgát csak a Befejezés gomb zár le
     run.idx = next;
     render();
   }
 
+  function leave() {
+    const started = isExam ? answeredCount() > 0 : run.shown.some(Boolean);
+    const msg = isExam ? 'Kilépsz a próbavizsgából? Az eddigi válaszaid nem lesznek kiértékelve.' : 'Kilépsz a kvízből? Ennek a körnek nem lesz összesítése.';
+    if (started && !window.confirm(msg)) return;
+    if (location.hash === `#${mode}`) viewQuizSetup(mode); else location.hash = mode;
+  }
+
   function finish() {
-    const total = run.items.length;
     const good = run.items.filter((_, i) => isOk(i)).length;
     const pct = Math.round((good / total) * 100);
+    const ms = Date.now() - run.start;
 
     if (isExam) {
       run.items.forEach((it, i) => addStat(it.tema, isOk(i)));
@@ -459,66 +718,145 @@ function startRun(mode, items) {
       store.set(STAT_KEY, data);
     }
 
-    const wrong = run.items.map((it, i) => ({ it, i })).filter(({ i }) => !isOk(i));
+    const all = run.items.map((it, i) => ({ it, i, ok: isOk(i) }));
+    const wrong = all.filter((x) => !x.ok);
+
+    // Témánkénti bontás
+    const perTopic = new Map();
+    all.forEach(({ it, ok }) => {
+      const k = kerdesTema(it);
+      const e = perTopic.get(k) || { ok: 0, n: 0 };
+      e.n += 1;
+      if (ok) e.ok += 1;
+      perTopic.set(k, e);
+    });
+
+    const szint = szintSzazalek(pct);
+    const cim = pct === 100 ? 'Hibátlan!' : pct >= 85 ? 'Kiváló eredmény' : pct >= 70 ? 'Jó munka'
+      : pct >= 50 ? 'Megy ez, de van még mit gyakorolni' : 'Ezt még érdemes átnézni';
+    const KOR = 326.73;                       // 2π · 52, a gyűrű kerülete
+
+    const reviewHtml = (list) => list.map(({ it, i, ok }) => {
+      const given = !answered(i) ? '<span class="faint">nem válaszoltál</span>'
+        : it.kind === 'mc' ? rich(it.options[run.answers[i]]) : `<span class="mono">${esc(run.answers[i])}</span>`;
+      const sol = it.kind === 'mc' ? rich(it.solution) : `<span class="mono">${esc(it.solution)}</span>`;
+      return `<article class="gy-rv" data-ok="${ok}">
+        <div class="gy-rv-top"><span class="gy-rv-mark">${gyIkon(ok ? 'check' : 'x')}</span>${i + 1}. kérdés · ${esc(kerdesTema(it))}</div>
+        <p class="gy-rv-q">${rich(it.q)}</p>
+        <dl class="gy-rv-a">
+          ${ok ? '' : `<dt class="bad">Te</dt><dd${answered(i) ? ' class="gy-rv-given"' : ''}>${given}</dd>`}
+          <dt class="ok">Helyes</dt><dd>${sol}</dd>
+        </dl>
+        ${it.m ? `<p class="gy-rv-m">${rich(it.m)}</p>` : ''}
+      </article>`;
+    }).join('');
+
     setView(`
-      <div class="stage">
-        <div class="panel">
-          <p class="eyebrow">${isExam ? 'Próbavizsga eredménye' : 'Kvíz eredménye'}</p>
-          <p class="result-score">${pct}%</p>
-          <p class="result-sub">${good} jó válasz ${total} kérdésből.</p>
-          ${isExam ? `<dl class="grades">${JEGYHATAROK.map((j) => `
+      <div class="gy-result">
+        ${backLink}
+        <section class="panel gy-score-card">
+          <div class="gy-ring" data-szint="${szint}">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="gy-ring-bg" cx="60" cy="60" r="52"/>
+              ${pct ? `<circle class="gy-ring-fg" cx="60" cy="60" r="52" style="stroke-dashoffset:${(KOR * (1 - pct / 100)).toFixed(2)}"/>` : ''}
+            </svg>
+            <span class="gy-ring-num">${pct}%</span>
+          </div>
+          <div class="gy-score-body">
+            <p class="eyebrow">${isExam ? 'Próbavizsga eredménye' : 'Kvíz eredménye'}</p>
+            <h1 class="gy-score-title">${cim}</h1>
+            <p class="gy-score-sub">${good} jó válasz ${total} kérdésből · ${idoTartam(ms)}</p>
+          </div>
+          ${isExam ? `<dl class="grades gy-grades">${JEGYHATAROK.map((j) => `
             <div>
               <dt>${j.nev} <span class="faint">(${j.hatarok.join(' / ')}%)</span></dt>
               <dd>${esc(grade(pct, j.hatarok))}</dd>
             </div>`).join('')}</dl>` : ''}
-          <div class="btn-row" style="margin-top:16px">
-            <a class="btn btn-primary" href="#${mode}" id="again">Új ${isExam ? 'próbavizsga' : 'kvíz'}</a>
-            <a class="btn" href="#">Vissza a gyakorlóhoz</a>
+          <div class="gy-score-actions">
+            ${ujra ? `<button class="btn btn-primary" type="button" id="again">${gyIkon('ujra')}Új ${isExam ? 'próbavizsga' : 'kör'} ugyanígy</button>` : ''}
+            ${wrong.length ? `<button class="btn${ujra ? '' : ' btn-primary'}" type="button" id="retryWrong">Hibák gyakorlása (${wrong.length})</button>` : ''}
+            <button class="btn" type="button" id="settings">Beállítások</button>
           </div>
-        </div>
-        ${wrong.length ? `
-          <section class="section">
-            <div class="section-head"><h2 class="section-title">Ezeket nézd át</h2><span class="section-note">${wrong.length} hiba</span></div>
-            <div class="review">
-              ${wrong.map(({ it, i }) => {
-                const given = !answered(i) ? 'nem válaszoltál'
-                  : (it.kind === 'mc' ? it.options[run.answers[i]] : run.answers[i]);
-                return `<div class="review-item">
-                  <p class="review-q">${rich(it.q)}</p>
-                  <p class="review-a">Te: <span class="bad">${it.kind === 'mc' && answered(i) ? rich(given) : esc(given)}</span></p>
-                  <p class="review-a">Helyes: <span class="ok${it.mono ? ' mono' : ''}">${it.kind === 'mc' ? rich(it.solution) : esc(it.solution)}</span></p>
-                  ${it.m ? `<p class="review-a">${rich(it.m)}</p>` : ''}
+        </section>
+
+        ${perTopic.size > 1 ? `
+          <section class="section gy-topics-result">
+            <div class="section-head"><h2 class="section-title">Témánként</h2></div>
+            <div class="panel gy-breakdown">
+              ${[...perTopic].sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).map(([nev, e]) => {
+                const p = Math.round((e.ok / e.n) * 100);
+                return `<div class="gy-bd-row">
+                  <span class="gy-bd-name">${esc(nev)}</span>
+                  <span class="gy-bd-bar" data-szint="${szintSzazalek(p)}"><span style="width:${p}%"></span></span>
+                  <span class="gy-bd-num">${e.ok}/${e.n}</span>
                 </div>`;
               }).join('')}
             </div>
-          </section>` : '<p class="section-note" style="margin-top:14px">Hibátlan – nincs mit átnézni.</p>'}
+          </section>` : ''}
+
+        <section class="section">
+          <div class="section-head">
+            <h2 class="section-title">Átnézés</h2>
+            <div class="gy-tabs" role="group" aria-label="Mit mutasson">
+              <button class="gy-tab" type="button" data-szuro="hibak" aria-pressed="${wrong.length > 0}"${wrong.length ? '' : ' disabled'}>Hibák · ${wrong.length}</button>
+              <button class="gy-tab" type="button" data-szuro="mind" aria-pressed="${!wrong.length}">Összes · ${total}</button>
+            </div>
+          </div>
+          ${wrong.length ? '' : '<p class="gy-perfect">Hibátlan kör – nincs mit javítani. Az összes kérdést alább átnézheted.</p>'}
+          <div class="gy-review" id="review">${reviewHtml(wrong.length ? wrong : all)}</div>
+        </section>
       </div>`);
 
-    // Ugyanarra a hash-re mutató link nem vált ki hashchange-et
-    main.querySelector('#again').addEventListener('click', (e) => {
-      if (location.hash === `#${mode}`) { e.preventDefault(); viewQuizSetup(mode); }
+    const $ = (sel) => main.querySelector(sel);
+    if ($('#again')) $('#again').addEventListener('click', () => startRun(mode, ujra(), ujra));
+    if ($('#retryWrong')) {
+      const hibak = wrong.map((x) => x.it);
+      const again = () => hibak.map(reshuffle);
+      $('#retryWrong').addEventListener('click', () => startRun('kviz', again(), again));
+    }
+    $('#settings').addEventListener('click', () => {
+      if (location.hash === `#${mode}`) viewQuizSetup(mode); else location.hash = mode;
+    });
+    main.querySelector('.gy-tabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('.gy-tab');
+      if (!tab || tab.disabled) return;
+      main.querySelectorAll('.gy-tab').forEach((b) => b.setAttribute('aria-pressed', String(b === tab)));
+      $('#review').innerHTML = reviewHtml(tab.dataset.szuro === 'mind' ? all : wrong);
     });
     window.scrollTo(0, 0);
   }
 
   /* Eseménykezelés: egy helyen, a main elemen */
   function onClick(e) {
-    const answer = e.target.closest('.answer');
+    const answer = e.target.closest('.gy-answer');
     if (answer && !run.shown[run.idx]) {
       run.answers[run.idx] = Number(answer.dataset.i);
       if (isExam) render(); else reveal();
       return;
     }
+    const seg = e.target.closest('[data-go]');
+    if (seg) { run.idx = Number(seg.dataset.go); render(); return; }
     if (e.target.closest('#next')) go(1);
     else if (e.target.closest('#prev')) go(-1);
+    else if (e.target.closest('#skip')) reveal(true);
+    else if (e.target.closest('#exit')) leave();
     else if (e.target.closest('#finish')) {
-      const open = run.answers.filter((_, i) => !answered(i)).length;
+      const open = total - answeredCount();
       if (!open || window.confirm(`Még ${open} kérdésre nem válaszoltál. Biztosan befejezed?`)) finish();
     }
   }
 
   function onInput(e) {
-    if (e.target.id === 'typedInput') run.answers[run.idx] = e.target.value;
+    if (e.target.id !== 'typedInput') return;
+    run.answers[run.idx] = e.target.value;
+    if (!isExam) return;
+    // Vizsgán a számláló és a szakasz a beírással együtt frissül
+    const note = main.querySelector('.gy-actions-note');
+    if (note) note.textContent = `${answeredCount()} / ${total} megválaszolva`;
+    const seg = main.querySelector(`.gy-seg[data-go="${run.idx}"]`);
+    if (seg) {
+      if (answered(run.idx)) seg.setAttribute('data-state', 'done'); else seg.removeAttribute('data-state');
+    }
   }
 
   function onSubmit(e) {
@@ -528,6 +866,7 @@ function startRun(mode, items) {
   }
 
   function onKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const typing = e.target.tagName === 'INPUT';
     const item = run.items[run.idx];
     if (!typing && item.kind === 'mc' && /^[1-4]$/.test(e.key) && !run.shown[run.idx]) {
@@ -550,7 +889,7 @@ function startRun(mode, items) {
     const el = document.getElementById('timer');
     if (el) {
       el.textContent = t.text;
-      if (t.left <= 60) el.setAttribute('data-low', '');
+      if (t.left <= 60) el.parentElement.setAttribute('data-low', '');
     }
     if (t.left <= 0) finish();
   }, 1000) : 0;
@@ -1017,7 +1356,7 @@ function route() {
 
   if (view === 'kviz' && arg && TEMAK.some((t) => t.id === arg)) {
     setView('');
-    startRun('kviz', buildItems([arg], 10, {}));
+    startRun('kviz', buildItems([arg], 10, {}), () => buildItems([arg], 10, {}));
   } else if (view === 'kviz' || view === 'vizsga') viewQuizSetup(view);
   else if (view === 'parancs') viewTerminal();
   else if (view === 'alhalo') viewSubnet();
