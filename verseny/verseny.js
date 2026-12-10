@@ -18,7 +18,8 @@
  *
  * Tartalom: feladatok.js és generatorok.js (infokommunikációs bank és
  * számolós feladatok), feladatok-rsz.js (rendszerüzemeltető; a közös
- * kérdéseket az előbbiekből veszi át).
+ * kérdéseket az előbbiekből veszi át), feladatok-rsz-tipusok.js
+ * (párosítás, kiegészítés, szakmai angol). A pontozás: ertekeles.js.
  * Haladás: a böngésző tárhelyén (csak ezen az eszközön), szakmánként külön.
  * ========================================================================= */
 
@@ -143,18 +144,27 @@ function futoBetolt() {
 
 /* =========================================================================
  * 2. KÉRDÉSEK, PONTOZÁS, FELADATSOR
- * Egységes alak: { id, tema, resz, q, m, p, mvs, opts: [{ t, ok }], abra?, tabla?, mono? }
- * A válaszok már keverve vannak, mindegyiknél jelölve, helyes-e.
+ * Egységes alak: { id, tipus?, tema, resz, q, m, p, mvs, angol?, … } és típusonként
+ *   feleletválasztás: opts: [{ t, ok }], abra?, tabla?, mono?
+ *   párosítás (par):  bal: [..], jobb: [..], megold: [jobb index soronként]
+ *   kiegészítés (kieg): be: ['elfogadott', …]
+ * A válaszok és a párok már keverve vannak (ertekeles.js írja le a jelölést).
  * mvs: mindent vagy semmit pontozás (a kérdéssel együtt mentődik).
  * ========================================================================= */
 function itemFromKerdes(k) {
-  const jo = k.jo || 1;
-  return {
+  const alap = {
     id: k.id, tema: k.t, resz: TEMA.get(k.t).resz, q: k.q, m: k.m, p: pontja(k),
     mvs: SZ.mindentVagySemmit,
-    tabla: k.tabla || null,
-    opts: shuffle(k.a.map((t, i) => ({ t, ok: i < jo })))
+    angol: Boolean(k.angol)
   };
+  if (k.tipus === 'par') {
+    const sorok = shuffle(k.parok.map(([b, j]) => ({ b, j })));
+    const jobb = shuffle([...k.parok.map((p) => p[1]), ...(k.tobblet || [])]);
+    return { ...alap, tipus: 'par', bal: sorok.map((x) => x.b), jobb, megold: sorok.map((x) => jobb.indexOf(x.j)) };
+  }
+  if (k.tipus === 'kieg') return { ...alap, tipus: 'kieg', be: k.be.slice() };
+  const jo = k.jo || 1;
+  return { ...alap, tabla: k.tabla || null, opts: shuffle(k.a.map((t, i) => ({ t, ok: i < jo }))) };
 }
 
 function itemFromGen(g) {
@@ -167,20 +177,19 @@ function itemFromGen(g) {
   };
 }
 
-/** Rendszerüzemeltető (mvs): csak a pontosan a helyes válaszokat tartalmazó
- *  jelölés ér pontot, minden más 0 – a 2025–2026-os feladatlapok szabálya.
- *  Infokommunikációs: a kérdés pontja egyenlően oszlik el a helyes válaszok
- *  között: minden megjelölt helyes válasz hozzáad egy részt, minden megjelölt
- *  rossz levon egyet, kérdésenként legalább 0 pont. (Saját értelmezés a
- *  hivatalos „kihagyás vagy rossz jelölés pontlevonással jár” szabályról.) */
-function pontoz(item, jelolt) {
-  if (item.mvs) {
-    const j = new Set(jelolt);
-    return item.opts.every((o, i) => o.ok === j.has(i)) ? item.p : 0;
-  }
-  const egyseg = item.p / item.opts.filter((o) => o.ok).length;
-  return Math.max(0, osszeg(jelolt.map((i) => (item.opts[i].ok ? egyseg : -egyseg))));
-}
+/** Rendszerüzemeltető (mvs): csak a hibátlan megoldás ér pontot, minden más 0
+ *  – a 2025–2026-os feladatlapok szabálya. Infokommunikációs: a kérdés pontja
+ *  egyenlően oszlik el a helyes válaszok között: minden megjelölt helyes válasz
+ *  hozzáad egy részt, minden megjelölt rossz levon egyet, kérdésenként legalább
+ *  0 pont. (Saját értelmezés a hivatalos „kihagyás vagy rossz jelölés
+ *  pontlevonással jár” szabályról.) Részletek: ertekeles.js. */
+const pontoz = Ertekeles.pontoz;
+const tipusa = Ertekeles.tipusa;
+const TIPUS_NEV = { val: 'Feleletválasztás', par: 'Párosítás', kieg: 'Kiegészítés' };
+
+/** A kérdés fejlécébe: „ · Párosítás”, „ · Szakmai angol” */
+const tipusCimke = (item) => [tipusa(item) === 'val' ? '' : TIPUS_NEV[tipusa(item)], item.angol ? 'Szakmai angol' : '']
+  .filter(Boolean).map((x) => ` · ${x}`).join('');
 
 /** n elem úgy, hogy a csoportok (témák) felváltva kerüljenek sorra */
 function valogat(list, n, kulcs) {
@@ -245,7 +254,7 @@ function mellekletHtml(item) {
 }
 
 /** Válaszgombok. allapot(i): '', 'ok', 'bad' vagy 'missed' – kiértékelés után */
-function valaszokHtml(item, kerdesIdx, jelolt, allapot) {
+function valasztasHtml(item, kerdesIdx, jelolt, allapot) {
   const j = new Set(jelolt);
   return `<div class="answers" role="group" aria-label="Válaszok – több is lehet helyes">${item.opts.map((o, i) => {
     const st = allapot ? allapot(i) : '';
@@ -259,22 +268,89 @@ const kiertekelo = (item, jelolt) => {
   return (i) => (j.has(i) ? (item.opts[i].ok ? 'ok' : 'bad') : (item.opts[i].ok ? 'missed' : 'none'));
 };
 
+const PAR_BETU = 'ABCDEFGH';
+const sima = (s) => String(s).replace(/`|\*\*/g, '');
+
+/** Párosítás: a lehetőségek betűvel, alattuk soronként egy választó */
+function parosHtml(item, kerdesIdx, jelolt, kesz) {
+  const jok = kesz ? Ertekeles.parJok(item, jelolt) : null;
+  return `<div class="vz-par">
+    <ol class="vz-par-jobb" aria-label="Válaszlehetőségek">${item.jobb.map((t, k) => `
+      <li><span class="vz-par-betu">${PAR_BETU[k]}</span><span>${rich(t)}</span></li>`).join('')}
+    </ol>
+    <div class="vz-par-sorok">${item.bal.map((b, s) => {
+      const v = Number.isInteger(jelolt[s]) ? jelolt[s] : -1;
+      const id = `par${kerdesIdx}-${s}`;
+      return `<div class="vz-par-sor"${kesz ? ` data-state="${jok[s] ? 'ok' : 'bad'}"` : ''}>
+        <label class="vz-par-bal" for="${id}"><span class="vz-par-szam">${s + 1}.</span><span>${rich(b)}</span></label>
+        <select class="field vz-par-val" id="${id}" data-q="${kerdesIdx}" data-sor="${s}"${kesz ? ' disabled' : ''}>
+          <option value="-1"${v < 0 ? ' selected' : ''}>Válassz…</option>
+          ${item.jobb.map((t, k) => `<option value="${k}"${v === k ? ' selected' : ''}>${PAR_BETU[k]} – ${esc(sima(t))}</option>`).join('')}
+        </select>
+        ${kesz && !jok[s] ? `<p class="vz-helyes">Helyesen: <strong>${PAR_BETU[item.megold[s]]}</strong> – ${rich(item.jobb[item.megold[s]])}</p>` : ''}
+      </div>`;
+    }).join('')}</div>
+  </div>`;
+}
+
+/** Kiegészítés: egy beviteli mező */
+function kiegHtml(item, kerdesIdx, jelolt, kesz) {
+  const v = jelolt[0] || '';
+  const jo = kesz && Ertekeles.kiegJo(item, v);
+  return `<div class="vz-kieg">
+    <input class="field mono vz-be" type="text" id="be${kerdesIdx}" data-q="${kerdesIdx}" value="${esc(v)}"
+      placeholder="Írd ide a választ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+      aria-label="Válasz"${kesz ? ` data-state="${jo ? 'ok' : 'bad'}" readonly` : ''}>
+    ${kesz && !jo ? `<p class="vz-helyes">Helyes válasz: <strong class="mono">${esc(item.be[0])}</strong>${item.be.length > 1 ? ` <span class="faint">(így is elfogadjuk: ${item.be.slice(1).map(esc).join(' · ')})</span>` : ''}</p>` : ''}
+  </div>`;
+}
+
+/** A kérdés válaszrésze típus szerint; kesz: kiértékelés után */
+function valaszHtml(item, kerdesIdx, jelolt, kesz) {
+  if (tipusa(item) === 'par') return parosHtml(item, kerdesIdx, jelolt, kesz);
+  if (tipusa(item) === 'kieg') return kiegHtml(item, kerdesIdx, jelolt, kesz);
+  return valasztasHtml(item, kerdesIdx, jelolt, kesz ? kiertekelo(item, jelolt) : null);
+}
+
 const ALLAPOT_SZOVEG = { ok: 'helyes – jelölted', bad: 'rossz – jelölted', missed: 'helyes – nem jelölted' };
+
+/** Az átnézés válaszlistája típus szerint */
+function atnezesValaszok(item, jelolt) {
+  if (tipusa(item) === 'par') {
+    const jok = Ertekeles.parJok(item, jelolt);
+    return `<ul class="vz-valaszok">${item.bal.map((b, s) => {
+      const v = Number.isInteger(jelolt[s]) ? jelolt[s] : -1;
+      const sajat = v >= 0 ? `${PAR_BETU[v]} – ${rich(item.jobb[v])}` : '<span class="faint">nem választottál</span>';
+      return `<li data-state="${jok[s] ? 'ok' : 'bad'}"><span>${s + 1}. ${rich(b)} → ${sajat}</span>${jok[s]
+        ? '<span class="vz-jel">jó</span>'
+        : `<span class="vz-jel">helyesen: ${PAR_BETU[item.megold[s]]} – ${esc(sima(item.jobb[item.megold[s]]))}</span>`}</li>`;
+    }).join('')}</ul>`;
+  }
+  if (tipusa(item) === 'kieg') {
+    const v = jelolt[0] || '';
+    const jo = Ertekeles.kiegJo(item, v);
+    return `<ul class="vz-valaszok">
+      <li data-state="${jo ? 'ok' : 'bad'}"><span class="mono">${v.trim() ? esc(v) : '<span class="faint">nem válaszoltál</span>'}</span><span class="vz-jel">${jo ? 'jó' : 'rossz'}</span></li>
+      ${jo ? '' : `<li data-state="missed"><span class="mono">${item.be.map(esc).join(' · ')}</span><span class="vz-jel">helyes válasz</span></li>`}
+    </ul>`;
+  }
+  const allapot = kiertekelo(item, jelolt);
+  return `<ul class="vz-valaszok">${item.opts.map((o, i) => {
+    const st = allapot(i);
+    return `<li data-state="${st}"><span${item.mono ? ' class="mono"' : ''}>${rich(o.t)}</span>${ALLAPOT_SZOVEG[st] ? `<span class="vz-jel">${ALLAPOT_SZOVEG[st]}</span>` : ''}</li>`;
+  }).join('')}</ul>`;
+}
 
 /** Egy kérdés átnézése: mit jelöltél, mi lett volna a helyes, magyarázat */
 function atnezesHtml(item, jelolt, pont, cimke) {
-  const allapot = kiertekelo(item, jelolt);
   return `<div class="review-item"${pont === item.p ? ' data-ok' : ''}>
     <div class="vz-kerdes-fej">
-      <span class="q-topic">${cimke ? `${esc(cimke)} · ` : ''}${esc(temaNev(item.tema))}</span>
+      <span class="q-topic">${cimke ? `${esc(cimke)} · ` : ''}${esc(temaNev(item.tema))}${esc(tipusCimke(item))}</span>
       <span class="badge"${pont === item.p ? '' : ' data-warn'}>${pont} / ${item.p} pont</span>
     </div>
     <p class="review-q">${rich(item.q)}</p>
     ${mellekletHtml(item)}
-    <ul class="vz-valaszok">${item.opts.map((o, i) => {
-      const st = allapot(i);
-      return `<li data-state="${st}"><span${item.mono ? ' class="mono"' : ''}>${rich(o.t)}</span>${ALLAPOT_SZOVEG[st] ? `<span class="vz-jel">${ALLAPOT_SZOVEG[st]}</span>` : ''}</li>`;
-    }).join('')}</ul>
+    ${atnezesValaszok(item, jelolt)}
     <p class="review-a">${rich(item.m)}</p>
   </div>`;
 }
@@ -401,6 +477,14 @@ function viewMenu() {
       </div>
     </section>
 
+    ${Object.keys(GYORS_SZUROK).some(gyorsDarab) ? `
+      <section class="section stage">
+        <div class="section-head"><h2 class="section-title">Feladattípusok</h2><span class="section-note">10 kérdés az összes témából</span></div>
+        <div class="chip-row vz-gyors">
+          ${Object.keys(GYORS_SZUROK).filter(gyorsDarab).map((id) => `<a class="chip" href="#tema=${id}">${GYORS_SZUROK[id].cim} <span class="chip-count">${gyorsDarab(id)}</span></a>`).join('')}
+        </div>
+      </section>` : ''}
+
     ${gyenge.length ? `
       <section class="section stage">
         <div class="section-head"><h2 class="section-title">Ezeket gyakorold</h2><span class="section-note">a leggyengébb témáid</span></div>
@@ -449,6 +533,7 @@ function szabalyok() {
   <ul class="vz-szabaly">
     <li>Egy feladatsor <strong>${db} kérdéssel</strong>, négy részben: ${RESZEK.map((r) => `${r.rom} ${esc(r.nev)} ${r.db}`).join(', ')} kérdés. Minden kérdés 2 pont, összesen ${db * 2} pont, ${SZ.teljesPerc} perc: nagyjából <strong>1 perc jut egy kérdésre</strong>.</li>
     <li>Néhány kérdésnél <strong>több válasz is helyes</strong>, és ezt a kérdés nem mindig árulja el. Pontot csak a <strong>hibátlan megoldás</strong> ér: ha egy helyes választ kihagysz, vagy rosszat is jelölsz, a kérdés 0 pont. <span class="faint">(A 2025-ös és 2026-os feladatlapok szabálya.)</span></li>
+    ${KERDESEK.some((k) => k.tipus) ? '<li>Van <strong>párosítás</strong> (minden sorhoz válaszd ki a párját a listából) és <strong>kiegészítés</strong> (írd be a választ; a kis- és nagybetű nem számít) is. Ezeknél is csak a hibátlan válasz ér pontot.</li>' : ''}
     <li>A pontok <strong>60%-a (${Math.ceil(db * 2 * 0.6)} pont)</strong> a szakmai vizsga megfelelő része alóli felmentés határa.</li>
     <li class="faint">A forma a 2026/27-es versenyszabályzat tervezetét követi (60 perc, 120 pont), a részek aránya a 2025–2026-os feladatsorokét.</li>
     ${vege}
@@ -543,7 +628,7 @@ const sorszam = (i, n) => (SZ.forma === 'egyben' ? i + 1 : n + 1);
 function viewVizsga(st) {
   const indexek = (r) => st.items.map((_, i) => i).filter((i) => st.items[i].resz === r);
   const perc = st.perc || osszeg(st.reszek.map((r) => RESZ.get(r).perc || 0));
-  const kitoltve = (r) => indexek(r).filter((i) => st.jelolt[i].length).length;
+  const kitoltve = (r) => indexek(r).filter((i) => Ertekeles.erintett(st.items[i], st.jelolt[i])).length;
   const ment = () => store.set(FUTO_KEY, st);
 
   function ido() {
@@ -558,12 +643,12 @@ function viewVizsga(st) {
     const item = st.items[i];
     return `<article class="panel vz-kerdes" id="k${i}">
       <div class="vz-kerdes-fej">
-        <span class="q-topic">${sorszam}. kérdés</span>
+        <span class="q-topic">${sorszam}. kérdés${esc(tipusCimke(item))}</span>
         <span class="badge">${item.p} pont</span>
       </div>
       <h2 class="q-text">${rich(item.q)}</h2>
       ${mellekletHtml(item)}
-      ${valaszokHtml(item, i, st.jelolt[i])}
+      ${valaszHtml(item, i, st.jelolt[i], false)}
     </article>`;
   }
 
@@ -636,6 +721,14 @@ function viewVizsga(st) {
     viewEredmeny({ st, pontok, pont, max, perc, lejart });
   }
 
+  /** A jelölés változott: számláló frissítése és mentés */
+  function jelolve(i) {
+    const r = st.items[i].resz;
+    const db = main.querySelector(`[data-db="${r}"]`);
+    if (db) db.textContent = `${kitoltve(r)}/${indexek(r).length}`;
+    ment();
+  }
+
   function onClick(e) {
     const ans = e.target.closest('.answer[data-q]');
     if (ans) {
@@ -644,21 +737,39 @@ function viewVizsga(st) {
       const j = st.jelolt[i];
       st.jelolt[i] = j.includes(o) ? j.filter((x) => x !== o) : [...j, o].sort();
       ans.setAttribute('aria-pressed', st.jelolt[i].includes(o));
-      const r = st.items[i].resz;
-      const db = main.querySelector(`[data-db="${r}"]`);
-      if (db) db.textContent = `${kitoltve(r)}/${indexek(r).length}`;
-      ment();
+      jelolve(i);
       return;
     }
     const ful = e.target.closest('[data-resz]');
     if (ful) { valt(ful.dataset.resz); return; }
     if (e.target.closest('#beadas, #beadas2')) {
-      const ures = st.jelolt.filter((j) => !j.length).length;
-      const kerdes = ures
-        ? `Még ${ures} kérdésnél nem jelöltél semmit. Biztosan beadod?`
+      const ures = st.items.filter((it, i) => !Ertekeles.erintett(it, st.jelolt[i])).length;
+      const hianyos = st.items.filter((it, i) => Ertekeles.erintett(it, st.jelolt[i]) && !Ertekeles.valaszolt(it, st.jelolt[i])).length;
+      const gond = [
+        ures ? `${ures} kérdésnél nem válaszoltál` : '',
+        hianyos ? `${hianyos} párosítás hiányos` : ''
+      ].filter(Boolean).join(', ');
+      const kerdes = gond
+        ? `Még ${gond}. Biztosan beadod?`
         : 'Beadod a próbaversenyt? Utána már nem módosíthatsz.';
       if (window.confirm(kerdes)) beadas(false);
     }
+  }
+
+  /* Párosítás: választó; kiegészítés: beviteli mező */
+  function onChange(e) {
+    const sel = e.target.closest('.vz-par-val[data-q]');
+    if (!sel) return;
+    const i = Number(sel.dataset.q);
+    st.jelolt[i] = Ertekeles.parValaszt(st.items[i], st.jelolt[i], Number(sel.dataset.sor), Number(sel.value));
+    jelolve(i);
+  }
+  function onInput(e) {
+    const be = e.target.closest('.vz-be[data-q]');
+    if (!be) return;
+    const i = Number(be.dataset.q);
+    st.jelolt[i] = Ertekeles.kiegBeir(be.value);
+    jelolve(i);
   }
 
   function onBeforeUnload(e) { e.preventDefault(); e.returnValue = ''; }
@@ -667,6 +778,8 @@ function viewVizsga(st) {
   if (!st.reszek.includes(st.aktiv)) st.aktiv = st.reszek[0];
   setView('', () => {
     main.removeEventListener('click', onClick);
+    main.removeEventListener('change', onChange);
+    main.removeEventListener('input', onInput);
     window.removeEventListener('beforeunload', onBeforeUnload);
     window.removeEventListener('resize', igazitSav);
     clearInterval(timer);
@@ -676,6 +789,8 @@ function viewVizsga(st) {
   if (ido().lejart) { beadas(true); return; }      // amíg nem volt nyitva, lejárt az idő
 
   main.addEventListener('click', onClick);
+  main.addEventListener('change', onChange);
+  main.addEventListener('input', onInput);
   window.addEventListener('beforeunload', onBeforeUnload);
   window.addEventListener('resize', igazitSav);
   vedett = { hash: '#fut', uzenet: 'Fut a próbaverseny. Ha kilépsz, félbe marad (az óra tovább jár), és a versenyfelkészítő kezdőlapjáról folytathatod. Kilépsz?' };
@@ -770,7 +885,14 @@ function gyakorlas(cfg) {
     const sorszam = run.n + (kesz ? 0 : 1);
     const pont = kesz ? pontoz(item, run.jelolt) : 0;
     const utolso = cfg.hossz && run.n >= cfg.hossz;
-    const vanKimaradt = kesz && item.opts.some((o, i) => o.ok && !run.jelolt.includes(i));
+    const tipus = tipusa(item);
+    const vanKimaradt = kesz && tipus === 'val' && item.opts.some((o, i) => o.ok && !run.jelolt.includes(i));
+    const tipp = {
+      val: 'Jelöld meg az összes helyes választ, aztán ellenőrizd. Billentyűzet: a–d vagy 1–4, Enter.',
+      par: 'Válaszd ki minden sorhoz a párját, aztán ellenőrizd.',
+      kieg: 'Írd be a választ, aztán Enter vagy Ellenőrzés. A kis- és nagybetű nem számít.'
+    }[tipus];
+    const parJo = kesz && tipus === 'par' ? Ertekeles.parJok(item, run.jelolt).filter(Boolean).length : 0;
     const gen = item.gen ? GENERATOROK.find((g) => g.id === item.gen) : null;
 
     main.innerHTML = `
@@ -782,18 +904,19 @@ function gyakorlas(cfg) {
         </div>
         <div class="panel">
           <div class="vz-kerdes-fej">
-            <span class="q-topic">${esc(temaNev(item.tema))}${gen ? ` · ${esc(gen.nev)}` : ''}</span>
+            <span class="q-topic">${esc(temaNev(item.tema))}${gen ? ` · ${esc(gen.nev)}` : ''}${esc(tipusCimke(item))}</span>
             <span class="badge">${item.p} pont</span>
           </div>
           <h1 class="q-text">${rich(item.q)}</h1>
           ${mellekletHtml(item)}
-          ${valaszokHtml(item, 0, run.jelolt, kesz ? kiertekelo(item, run.jelolt) : null)}
+          ${valaszHtml(item, 0, run.jelolt, kesz)}
           ${kesz ? `
             <div class="feedback" role="status">
               <p class="feedback-title ${pont === item.p ? 'ok' : 'bad'}">${pont === item.p ? 'Hibátlan!' : pont > 0 ? 'Részben jó.' : 'Nem jó.'} ${pont} / ${item.p} pont</p>
               ${vanKimaradt ? '<p>A szaggatott keretes válasz is helyes, de nem jelölted.</p>' : ''}
+              ${tipus === 'par' && pont < item.p ? `<p>${parJo} / ${item.bal.length} pár jó. Pontot csak a hibátlan párosítás ér.</p>` : ''}
               <p>${rich(item.m)}</p>
-            </div>` : '<p class="vz-tipp">Jelöld meg az összes helyes választ, aztán ellenőrizd. Billentyűzet: a–d vagy 1–4, Enter.</p>'}
+            </div>` : `<p class="vz-tipp">${tipp}</p>`}
         </div>
         <div class="stage-foot">
           ${cfg.hossz
@@ -803,24 +926,27 @@ function gyakorlas(cfg) {
             ${!kesz && !cfg.hossz ? '<button class="btn" type="button" id="masik">Másik feladat</button>' : ''}
             ${kesz
               ? `<button class="btn btn-primary" type="button" id="tovabb">${utolso ? 'Eredmény' : 'Tovább'}</button>`
-              : `<button class="btn btn-primary" type="button" id="ellenoriz"${run.jelolt.length ? '' : ' disabled'}>Ellenőrzés</button>`}
+              : `<button class="btn btn-primary" type="button" id="ellenoriz"${Ertekeles.valaszolt(item, run.jelolt) ? '' : ' disabled'}>Ellenőrzés</button>`}
           </div>
         </div>
       </div>`;
 
     if (kesz) main.querySelector('#tovabb').focus();
+    else if (tipus === 'kieg' && window.matchMedia('(pointer: fine)').matches) main.querySelector('.vz-be').focus();
   }
+
+  const gombFrissit = () => { main.querySelector('#ellenoriz').disabled = !Ertekeles.valaszolt(run.item, run.jelolt); };
 
   function jelol(o) {
     if (run.kesz || o >= run.item.opts.length) return;
     run.jelolt = run.jelolt.includes(o) ? run.jelolt.filter((x) => x !== o) : [...run.jelolt, o].sort();
     const gomb = main.querySelector(`.answer[data-o="${o}"]`);
     if (gomb) gomb.setAttribute('aria-pressed', run.jelolt.includes(o));
-    main.querySelector('#ellenoriz').disabled = !run.jelolt.length;
+    gombFrissit();
   }
 
   function ellenoriz() {
-    if (run.kesz || !run.jelolt.length) return;
+    if (run.kesz || !Ertekeles.valaszolt(run.item, run.jelolt)) return;
     const pont = pontoz(run.item, run.jelolt);
     run.kesz = true;
     run.n += 1;
@@ -869,8 +995,34 @@ function gyakorlas(cfg) {
     else if (e.target.closest('#vege')) eredmeny();
   }
 
+  function onChange(e) {
+    const sel = e.target.closest('.vz-par-val');
+    if (!sel || run.kesz) return;
+    run.jelolt = Ertekeles.parValaszt(run.item, run.jelolt, Number(sel.dataset.sor), Number(sel.value));
+    gombFrissit();
+  }
+
+  function onInput(e) {
+    const be = e.target.closest('.vz-be');
+    if (!be || run.kesz) return;
+    run.jelolt = Ertekeles.kiegBeir(be.value);
+    gombFrissit();
+  }
+
   function onKey(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || !run.item || !main.querySelector('.answers')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !run.item) return;
+    const mezo = e.target.closest && e.target.closest('input, select, textarea');
+    if (mezo) {
+      if (e.key === 'Enter' && mezo.tagName === 'INPUT') {
+        e.preventDefault();
+        if (run.kesz) tovabb(); else ellenoriz();
+      }
+      return;
+    }
+    if (!main.querySelector('.answers')) {
+      if (e.key === 'Enter' && run.kesz && !e.target.closest('button, a')) { e.preventDefault(); tovabb(); }
+      return;
+    }
     const k = e.key.toLowerCase();
     const betu = k.length === 1 ? BETUK.indexOf(k) : -1;
     if (betu >= 0 && betu < 4) jelol(betu);
@@ -883,33 +1035,51 @@ function gyakorlas(cfg) {
 
   setView('', () => {
     main.removeEventListener('click', onClick);
+    main.removeEventListener('change', onChange);
+    main.removeEventListener('input', onInput);
     document.removeEventListener('keydown', onKey);
   });
   main.addEventListener('click', onClick);
+  main.addEventListener('change', onChange);
+  main.addEventListener('input', onInput);
   document.addEventListener('keydown', onKey);
   uj();
   window.scrollTo(0, 0);
 }
 
+/** Feladattípus-szűrő: tipusok (Set: val, par, kieg) és/vagy csak szakmai angol */
+const SZURO_NELKUL = { tipusok: null, angol: false };
+const illik = (k, szuro) => (!szuro.tipusok || szuro.tipusok.has(k.tipus || 'val')) && (!szuro.angol || Boolean(k.angol));
+
+/** Közvetlen linkek: #tema=par, #tema=kieg, #tema=angol */
+const GYORS_SZUROK = {
+  par: { cim: 'Párosítás', szuro: { tipusok: new Set(['par']), angol: false } },
+  kieg: { cim: 'Kiegészítés', szuro: { tipusok: new Set(['kieg']), angol: false } },
+  angol: { cim: 'Szakmai angol', szuro: { tipusok: null, angol: true } }
+};
+const gyorsDarab = (id) => KERDESEK.filter((k) => illik(k, GYORS_SZUROK[id].szuro)).length;
+
 /** Témakörös kör: a statikus kérdések mellé (ha kérted) a témák számolós feladatai */
-function temaKor(temak, db, szamolos) {
-  const statikus = KERDESEK.filter((k) => temak.has(k.t)).map((k) => ({ t: k.t, k }));
-  const gens = szamolos ? GENERATOROK.filter((g) => temak.has(g.tema)) : [];
+function temaKor(temak, db, szamolos, szuro = SZURO_NELKUL, cim = 'Témagyakorlás') {
+  const statikus = KERDESEK.filter((k) => temak.has(k.t) && illik(k, szuro)).map((k) => ({ t: k.t, k }));
+  const szamolhat = szamolos && !szuro.angol && (!szuro.tipusok || szuro.tipusok.has('val'));
+  const gens = szamolhat ? GENERATOROK.filter((g) => temak.has(g.tema)) : [];
   /* Számszerű körben a generátorok kétszeres súllyal kerülnek a készletbe
    * (mindig új számokkal), a „Mind” körben mindegyik egyszer. */
   const suly = db === 'mind' ? 1 : 2;
   const keszlet = [...statikus, ...gens.flatMap((g) => Array.from({ length: suly }, () => ({ t: g.tema, g })))];
   const n = db === 'mind' ? keszlet.length : Math.min(db, keszlet.length);
   const valasztott = shuffle(valogat(keszlet, n, (x) => x.t));
-  if (!valasztott.length) return;
+  if (!valasztott.length) return false;
 
   gyakorlas({
-    cim: 'Témagyakorlás',
+    cim,
     vissza: '#tema',
     hossz: valasztott.length,
     kovetkezo: (i) => (valasztott[i].k ? itemFromKerdes(valasztott[i].k) : itemFromGen(valasztott[i].g)),
-    ujra: () => temaKor(temak, db, szamolos)
+    ujra: () => temaKor(temak, db, szamolos, szuro, cim)
   });
+  return true;
 }
 
 function szamolasKor(genIdk) {
@@ -936,6 +1106,12 @@ function viewTemaBeallitas() {
   let db = 20;
   let szamolos = true;
   const darab = (id) => KERDESEK.filter((k) => k.t === id).length + GENERATOROK.filter((g) => g.tema === id).length;
+  /* Feladattípusok: csak ha a szakmában több típus is van */
+  const tipusDb = Object.fromEntries(Object.keys(TIPUS_NEV).map((t) => [t, KERDESEK.filter((k) => (k.tipus || 'val') === t).length]));
+  const angolDb = KERDESEK.filter((k) => k.angol).length;
+  const vanTipus = tipusDb.par + tipusDb.kieg + angolDb > 0;
+  const tipusok = new Set(Object.keys(TIPUS_NEV).filter((t) => tipusDb[t]));
+  let csakAngol = false;
 
   setView(`
     <div class="stage">
@@ -958,6 +1134,14 @@ function viewTemaBeallitas() {
               }).join('')}
             </div>
           </div>`).join('')}
+        ${vanTipus ? `
+          <div class="setup-group">
+            <p class="label">Feladattípus</p>
+            <div class="chip-row" id="tipusok">
+              ${Object.keys(TIPUS_NEV).filter((t) => tipusDb[t]).map((t) => `<button class="chip" type="button" data-tipus="${t}" aria-pressed="true">${TIPUS_NEV[t]} <span class="chip-count">${tipusDb[t]}</span></button>`).join('')}
+              ${angolDb ? `<button class="chip" type="button" id="angol" aria-pressed="false">Csak szakmai angol <span class="chip-count">${angolDb}</span></button>` : ''}
+            </div>
+          </div>` : ''}
         <div class="setup-group">
           <p class="label">Hány kérdés?</p>
           <div class="chip-row" id="db">
@@ -970,10 +1154,25 @@ function viewTemaBeallitas() {
     </div>`);
 
   const inditGomb = main.querySelector('#indit');
-  const frissit = () => { inditGomb.disabled = !temak.size; };
+  const frissit = () => { inditGomb.disabled = !temak.size || !tipusok.size; };
   bindChips(main.querySelector('.setup'), '.chip[data-id]', temak, frissit);
 
   main.querySelector('.setup').addEventListener('click', (e) => {
+    const nincs = main.querySelector('.vz-nincs');
+    if (nincs && !e.target.closest('#indit')) nincs.remove();
+    const tipusGomb = e.target.closest('[data-tipus]');
+    if (tipusGomb) {
+      const t = tipusGomb.dataset.tipus;
+      if (tipusok.has(t)) tipusok.delete(t); else tipusok.add(t);
+      tipusGomb.setAttribute('aria-pressed', tipusok.has(t));
+      frissit();
+      return;
+    }
+    if (e.target.closest('#angol')) {
+      csakAngol = !csakAngol;
+      main.querySelector('#angol').setAttribute('aria-pressed', csakAngol);
+      return;
+    }
     const reszGomb = e.target.closest('[data-resz]');
     if (reszGomb) {
       const ids = TEMAK.filter((t) => t.resz === reszGomb.dataset.resz).map((t) => t.id);
@@ -995,7 +1194,13 @@ function viewTemaBeallitas() {
     szamolos = !szamolos;
     e.currentTarget.setAttribute('aria-pressed', szamolos);
   });
-  inditGomb.addEventListener('click', () => temaKor(temak, db, szamolos));
+  inditGomb.addEventListener('click', () => {
+    const szuro = vanTipus ? { tipusok: new Set(tipusok), angol: csakAngol } : SZURO_NELKUL;
+    if (temaKor(temak, db, szamolos, szuro, csakAngol ? 'Szakmai angol' : 'Témagyakorlás')) return;
+    if (!main.querySelector('.vz-nincs')) {
+      inditGomb.insertAdjacentHTML('afterend', '<span class="section-note vz-nincs" role="status">Ehhez a szűréshez nincs kérdés a kijelölt témákban.</span>');
+    }
+  });
 }
 
 function viewSzamolasBeallitas() {
@@ -1051,6 +1256,7 @@ function viewSzamolasBeallitas() {
  * #               menü
  * #verseny        próbaverseny beállítása       #fut   a futó próbaverseny
  * #tema           témagyakorlás beállítása      #tema=<téma vagy rész>   azonnal indul
+ *                 #tema=par | kieg | angol      10 párosítás / kiegészítés / szakmai angol
  * #szamolas       számolás beállítása           #szamolas=<generátor>    azonnal indul
  * ========================================================================= */
 function route() {
@@ -1073,6 +1279,8 @@ function route() {
   } else if (view === 'verseny') viewVizsgaBeallitas();
   else if (view === 'tema' && arg && (TEMA.has(arg) || RESZ.has(arg))) {
     temaKor(new Set(TEMAK.filter((t) => t.id === arg || t.resz === arg).map((t) => t.id)), 10, true);
+  } else if (view === 'tema' && GYORS_SZUROK[arg] && gyorsDarab(arg)) {
+    temaKor(new Set(TEMAK.map((t) => t.id)), 10, false, GYORS_SZUROK[arg].szuro, GYORS_SZUROK[arg].cim);
   } else if (view === 'tema') viewTemaBeallitas();
   else if (view === 'szamolas' && arg && GENERATOROK.some((g) => g.id === arg)) szamolasKor(new Set([arg]));
   else if (view === 'szamolas') viewSzamolasBeallitas();

@@ -19,7 +19,7 @@ const GY = betolt(
 );
 
 const VZ = betolt(
-  ['verseny/feladatok.js', 'verseny/generatorok.js', 'kozos/tananyag-kerdesek.js', 'verseny/feladatok-rsz.js'],
+  ['verseny/feladatok.js', 'verseny/generatorok.js', 'kozos/tananyag-kerdesek.js', 'verseny/feladatok-rsz-tipusok.js', 'verseny/feladatok-rsz.js'],
   ['RSZ_TEMAK', 'RSZ_KERDESEK', 'RSZ_SAJAT', 'VERSENY_KERDESEK']
 );
 
