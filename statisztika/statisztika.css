@@ -1,0 +1,368 @@
+/* =========================================================================
+   Osztályoldal – statisztika.css
+   A Statisztika oldal saját elemei; az alapok a hub.css-ben vannak.
+   1. Diagramszínek (világos és sötét téma külön kiválasztva)
+   2. Összesítés, panelek
+   3. Diagramok (SVG), tooltip
+   4. Mérőcsíkok, vízszintes oszlopok, legutóbbi válaszok
+   5. Felkészültség
+   6. Témák táblázata
+   7. Reszponzív
+   ========================================================================= */
+
+/* ---------- 1. Diagramszínek ----------
+   Egy adatsor, egy szín. A sötét téma accentje túl világos az oszlopokhoz,
+   ezért külön, a sötét kártyán ellenőrzött árnyalatot kap. */
+:root,
+:root[data-theme="dark"] {
+  --viz-series: #4f9ee4;
+  --viz-track: oklch(0.36 0.05 250);
+}
+:root[data-theme="light"] {
+  --viz-series: #2e62c9;
+  --viz-track: oklch(0.9 0.04 262);
+}
+:root {
+  --viz-grid: var(--border);
+  --viz-axis: var(--border-strong);
+}
+
+/* ---------- 2. Összesítés, panelek ---------- */
+.st-kpi {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+.st-kpi-elem { display: flex; flex-direction: column; gap: 6px; }
+.st-kpi-elem dt { color: var(--fg-muted); font-size: 13.5px; font-weight: 500; }
+.st-kpi-elem dd { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.st-kpi-szam { font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+.st-kpi-elem small { color: var(--fg-faint); font-size: 13px; }
+
+.st-racs2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  margin-top: 14px;
+}
+.section > .panel + .panel,
+.section > .panel + .st-racs2 { margin-top: 14px; }
+.section > .st-racs2:first-child { margin-top: 0; }
+.st-fej { flex-wrap: wrap; align-items: center; }
+
+.st-panel-cim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.st-panel-cim .st-halvany { font-size: 13px; font-weight: 400; }
+.st-mt { margin-top: 18px; }
+.st-halvany { color: var(--fg-faint); }
+.st-magyaraz { margin-top: 10px; color: var(--fg-muted); font-size: 14px; max-width: 62ch; }
+.st-magyaraz + .btn-row, .st-ures .btn-row { margin-top: 14px; }
+.st-ures p { color: var(--fg-muted); max-width: 70ch; }
+.st-kezdes { margin-bottom: 14px; border-style: dashed; }
+.st-labjegyzet { margin-top: 28px; max-width: 80ch; }
+
+.st-reszletek { margin-top: 12px; }
+.st-reszletek summary {
+  width: fit-content;
+  color: var(--fg-muted);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.st-reszletek summary:hover { color: var(--fg); }
+.st-reszletek[open] summary { margin-bottom: 8px; }
+
+.st-kis-tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+.st-kis-tabla th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--fg-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.st-kis-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.st-kis-tabla td.st-szam { white-space: nowrap; }
+.st-kis-tabla tr:last-child td { border-bottom: 0; }
+.st-kis-tabla tr.is-most td { font-weight: 600; }
+.st-kis-tabla th:first-child, .st-kis-tabla td:first-child { padding-left: 0; }
+.st-kis-tabla th:last-child, .st-kis-tabla td:last-child { padding-right: 0; }
+th.st-szam, td.st-szam { text-align: right; }
+.st-szam { font-variant-numeric: tabular-nums; }
+
+.st-jelmagyarazat {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-faint);
+  font-size: 12.5px;
+}
+.st-jelmagyarazat > * + .st-potty-minta,
+.st-jelmagyarazat > .st-u + .st-u { margin-left: 8px; }
+
+/* ---------- 3. Diagramok (SVG), tooltip ---------- */
+.st-diagram { position: relative; width: 100%; min-width: 0; }
+.st-svg { display: block; max-width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+
+.st-racs { stroke: var(--viz-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.st-tengely { stroke: var(--viz-axis); stroke-width: 1; shape-rendering: crispEdges; }
+.st-cimke { fill: var(--fg-faint); font: 500 11.5px var(--font-ui); }
+.st-csucs { fill: var(--fg); font-weight: 600; }
+
+.st-oszlop { fill: var(--viz-series); transition: opacity 120ms ease; }
+.st-svg:has(.st-oszlop.is-aktiv) .st-oszlop:not(.is-aktiv) { opacity: 0.45; }
+
+.st-vonal { fill: none; stroke: var(--viz-series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.st-potty { fill: var(--viz-series); stroke: var(--card); stroke-width: 2; transform-box: fill-box; transform-origin: center; }
+.st-potty.is-ures { fill: var(--card); stroke: var(--viz-series); }
+.st-potty.is-aktiv { transform: scale(1.35); }
+.st-kereszt { stroke: var(--viz-axis); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; visibility: hidden; }
+.st-kereszt.is-lathato { visibility: visible; }
+.st-sik { fill: transparent; }
+
+.st-hit { fill: transparent; cursor: default; }
+.st-hit:focus { outline: none; }
+.st-hit:focus-visible { stroke: var(--accent); stroke-width: 2; }
+
+/* Jelmagyarázat-pont a vonaldiagram fölött */
+.st-potty-minta {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--viz-series);
+  border-radius: 50%;
+  background: var(--viz-series);
+}
+.st-potty-minta.is-ures { background: transparent; }
+.st-viz > .st-jelmagyarazat { margin-bottom: 6px; }
+
+.st-tip {
+  position: fixed;
+  z-index: 60;
+  max-width: 260px;
+  padding: 8px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  color: var(--fg-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.st-tip-ertek { color: var(--fg); font-size: 15px; font-weight: 600; }
+
+/* Egyetlen próba: nincs vonal, csak a szám */
+.st-egy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.st-egy .st-hos-szam { font-size: 40px; }
+
+/* ---------- 4. Mérőcsíkok, vízszintes oszlopok, legutóbbi válaszok ---------- */
+.st-mero {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 72px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--viz-track);
+  vertical-align: middle;
+}
+.st-mero > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--viz-series);
+}
+
+.st-hsav { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.st-hsav li {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.st-hsav-nev { display: flex; flex-direction: column; color: var(--fg-muted); }
+.st-hsav-nev small { color: var(--fg-faint); font-size: 12px; }
+.st-hsav-sav { display: block; height: 14px; }
+.st-hsav-sav > span {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--viz-series);
+}
+.st-hsav-szam { min-width: 3ch; text-align: right; }
+
+.st-u { display: inline-flex; gap: 2px; vertical-align: middle; }
+.st-u i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--viz-axis);
+  border-radius: 2px;
+}
+.st-u i.jo { border-color: var(--viz-series); background: var(--viz-series); }
+
+/* ---------- 5. Felkészültség ---------- */
+.st-felk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  grid-template-areas: "fo ido" "reszek reszek";
+  gap: 22px 28px;
+}
+.st-felk-fo { grid-area: fo; }
+.st-felk-ido { grid-area: ido; }
+.st-felk-reszek { grid-area: reszek; padding-top: 18px; border-top: 1px solid var(--border); }
+
+.st-hos { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.st-hos-szam { font-size: 52px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+.st-hos-egyseg { color: var(--fg-muted); font-size: 15px; }
+
+.st-hatra { color: var(--fg-muted); font-size: 15px; }
+.st-hatra-szam {
+  margin-right: 4px;
+  color: var(--fg);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.st-felk-ido .st-halvany { margin-top: 4px; font-size: 13.5px; }
+
+.st-meterek {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-meterek li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "nev szam" "mero mero";
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.st-meter-nev { grid-area: nev; display: flex; flex-direction: column; font-size: 14px; }
+.st-meter-nev small { color: var(--fg-faint); font-size: 12.5px; }
+.st-meter-szam { grid-area: szam; font-size: 14px; font-weight: 600; }
+.st-meterek .st-mero { grid-area: mero; width: 100%; height: 10px; border-radius: 5px; }
+.st-meterek .st-mero > span { border-radius: 5px; }
+
+/* ---------- 6. Témák táblázata ---------- */
+.st-vezerlo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+.st-valaszto { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-muted); font-size: 13.5px; }
+.st-valaszto select { width: auto; }
+
+.st-tabla-doboz { overflow-x: auto; }
+.st-tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+.st-tabla th[scope="col"] {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--fg-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.st-tabla td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.st-tabla th:first-child, .st-tabla td:first-child { padding-left: 0; }
+.st-tabla th:last-child, .st-tabla td:last-child { padding-right: 0; }
+
+.st-csop th {
+  padding: 16px 0 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--fg);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.st-csop th span { margin-left: 10px; color: var(--fg-faint); font-weight: 400; }
+.st-csop:first-child th { padding-top: 8px; }
+.st-csop.is-lab th { padding-top: 14px; border-bottom: 0; color: var(--fg-faint); font-weight: 400; }
+
+.st-nev a { color: var(--fg); text-decoration: none; }
+.st-nev a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.st-sor.is-ures .st-nev a, .st-sor.is-ures .st-valasz { color: var(--fg-muted); }
+.st-arany { white-space: nowrap; }
+.st-arany .st-mero { margin-right: 8px; }
+.st-arany .st-szam { display: inline-block; min-width: 4ch; text-align: right; }
+.st-trend > span, .st-mikor { white-space: nowrap; }
+.st-trend > span { display: inline-flex; align-items: center; gap: 4px; }
+.st-trend .hub-icon { width: 16px; height: 16px; stroke-width: 2; }
+.st-trend-javul { color: var(--t-ok); }
+.st-trend-romlik { color: var(--t-bad); }
+.st-trend-stabil { color: var(--fg-muted); }
+.st-mikor { color: var(--fg-muted); }
+
+/* ---------- 7. Reszponzív ---------- */
+@media (max-width: 960px) {
+  .st-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-racs2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .st-kpi { gap: 10px; }
+  .st-kpi-elem { padding: 14px; }
+  .st-kpi-szam { font-size: 23px; }
+  .st-felk { grid-template-columns: minmax(0, 1fr); grid-template-areas: "fo" "ido" "reszek"; gap: 18px; }
+  .st-felk-ido { padding-top: 16px; border-top: 1px solid var(--border); }
+  .st-hos-szam { font-size: 48px; }
+  .st-meterek { grid-template-columns: minmax(0, 1fr); }
+  .st-hsav li { grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr) auto; gap: 10px; }
+
+  /* A témák táblázata soronként egy blokk: név, arány, alatta a részletek */
+  .st-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .st-tabla, .st-tabla tbody, .st-tabla caption { display: block; }
+  .st-tabla tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .st-tabla td { display: block; padding: 0; border: 0; }
+  /* 1. sor: név · 2. sor: arány, válaszok · 3. sor: legutóbbi, trend, dátum */
+  .st-tabla tr.st-sor {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas: "nev nev nev" "arany arany valasz" "utolsok trend mikor";
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .st-tabla tr.st-sor.is-ures { grid-template-areas: "nev nev nev" "arany arany valasz"; }
+  .st-tabla .st-nev { grid-area: nev; font-weight: 500; }
+  .st-tabla .st-arany { grid-area: arany; }
+  .st-tabla .st-valasz { grid-area: valasz; justify-self: end; }
+  .st-tabla .st-utolsok { grid-area: utolsok; }
+  .st-tabla .st-trend { grid-area: trend; }
+  .st-tabla .st-mikor { grid-area: mikor; justify-self: end; }
+  .st-tabla .st-arany .st-mero { width: 132px; }
+  .st-tabla td[data-cim]::before {
+    content: attr(data-cim) " ";
+    color: var(--fg-faint);
+    font-size: 12.5px;
+  }
+  .st-csop { display: block; border-bottom: 0; }
+  .st-csop th { display: block; width: 100%; }
+  .st-tabla tr.st-csop { padding: 0; border-bottom: 1px solid var(--border); }
+}
+
+@media print {
+  .st-vezerlo, .st-tip { display: none !important; }
+  .st-reszletek > *:not(summary) { display: block; }
+}

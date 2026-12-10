@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="hu" data-theme="dark" data-root=".." data-page="statisztika">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Statisztika – Osztályoldal</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+
+  <script>
+    /* Mentett téma alkalmazása még a kirajzolás előtt (nincs villanás) */
+    try {
+      var savedTheme = localStorage.getItem('pt-cheatsheet-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+    } catch (e) { /* tárhely nem elérhető – marad a sötét téma */ }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+
+  <link rel="stylesheet" href="../kozos/tema.css">
+  <link rel="stylesheet" href="../kozos/hub.css">
+  <link rel="stylesheet" href="statisztika.css">
+  <link rel="stylesheet" href="../kozos/navsav.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Ugrás a tartalomhoz</a>
+  <header id="hubbar"></header>
+
+  <!-- ===== A statisztika (JS tölti fel a böngészőben mentett eredményekből) ===== -->
+  <main id="main" class="page" tabindex="-1"></main>
+
+  <script src="../kozos/hub.js"></script>
+  <script src="../kozos/haladas.js"></script>
+  <!-- A témák neve és a részek: a Gyakorló és a Verseny tartalomfájljaiból -->
+  <script src="../kozos/tananyag-kerdesek.js"></script>
+  <script src="../gyakorlo/kerdesek.js"></script>
+  <script src="../verseny/feladatok.js"></script>
+  <script src="../verseny/generatorok.js"></script>
+  <script src="../verseny/feladatok-rsz-tipusok.js"></script>
+  <script src="../verseny/feladatok-rsz.js"></script>
+  <script src="../verseny/szakmak.js"></script>
+  <script src="statisztika.js"></script>
+</body>
+</html>

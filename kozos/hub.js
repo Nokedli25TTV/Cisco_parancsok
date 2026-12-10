@@ -37,6 +37,7 @@ const Hub = (() => {
     { id: 'jegyzetek',  label: 'Jegyzetek',  href: `${root}/jegyzetek/`,   csoport: 'tanulas' },
     { id: 'gyakorlo',   label: 'Gyakorló',   href: `${root}/gyakorlo/`,    csoport: 'tanulas' },
     { id: 'verseny',    label: 'Verseny',    href: `${root}/verseny/`,     csoport: 'tanulas' },
+    { id: 'statisztika', label: 'Statisztika', href: `${root}/statisztika/`, csoport: 'tanulas' },
     { id: 'osztaly',    label: 'Osztály',    href: `${root}/osztaly/`,     csoport: 'osztaly' },
     { id: 'naptar',     label: 'Naptár',     href: `${root}/naptar/`,      csoport: 'osztaly', priv: true },
     { id: 'orarend',    label: 'Órarend',    href: `${root}/orarend/`,     csoport: 'osztaly', priv: true }
@@ -53,6 +54,7 @@ const Hub = (() => {
     linux:      '<path d="M5 7.5l4 4-4 4M11.5 16.5H19"/>',
     jegyzetek:  '<path d="M6 3.5h9l4 4V20.5H6z"/><path d="M14.5 3.5V8H19M9 12h7M9 15.5h7"/>',
     gyakorlo:   '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>',
+    statisztika: '<path d="M4 19.5h16"/><path d="M7 16.5v-5M12 16.5v-10M17 16.5v-7"/>',
     naptar:     '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     orarend:    '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M9 9.5v10M14.5 9.5v10"/>',
     fiok:       '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1-3.4 3.7-5.3 7-5.3s6 1.9 7 5.3"/>',
@@ -69,6 +71,7 @@ const Hub = (() => {
     linux:      { cim: 'Linux parancstár', szoveg: 'Linux és szerverüzemeltetés', tone: 'var(--cat-services)' },
     jegyzetek:  { cim: 'Jegyzetek', szoveg: 'Tananyag és összefoglalók', tone: 'var(--cat-wan)' },
     gyakorlo:   { cim: 'Gyakorló', szoveg: 'Kvízek és feladatok', tone: 'var(--cat-routing)' },
+    statisztika: { cim: 'Statisztika', szoveg: 'Eredmények, aktivitás, felkészültség', tone: 'var(--cat-wireless)' },
     naptar:     { cim: 'Naptár', szoveg: 'Dolgozatok, beadandók, szünetek', tone: 'var(--cat-security)' },
     orarend:    { cim: 'Órarend', szoveg: 'A és B csoport, teremmel', tone: 'var(--cat-ipv6)' }
   };
@@ -77,7 +80,7 @@ const Hub = (() => {
    *  panel: alulról felnyíló lista a felsorolt menüpontokkal. */
   const ALSO = [
     { id: 'kezdolap', label: 'Kezdőlap', oldalak: ['kezdolap'] },
-    { id: 'tanulas',  label: 'Tanulás',  oldalak: ['parancstar', 'linux', 'jegyzetek', 'gyakorlo'], panel: ['parancstar', 'linux', 'jegyzetek', 'gyakorlo'] },
+    { id: 'tanulas',  label: 'Tanulás',  oldalak: ['parancstar', 'linux', 'jegyzetek', 'gyakorlo', 'statisztika'], panel: ['parancstar', 'linux', 'jegyzetek', 'gyakorlo', 'statisztika'] },
     { id: 'verseny',  label: 'Verseny',  oldalak: ['verseny'] },
     { id: 'osztaly',  label: 'Osztály',  oldalak: ['osztaly'] },
     { id: 'tobb',     label: 'Több',     oldalak: ['naptar', 'orarend', 'belepes'], panel: ['naptar', 'orarend'] }
@@ -161,7 +164,7 @@ const Hub = (() => {
           <span class="hub-brand-tile" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 12v4.5c1.4 1.3 3.1 2 5 2s3.6-.7 5-2V12M21 9.5V15"/></svg>
           </span>
-          <span>Osztály<strong>oldal</strong></span>
+          <span class="hub-brand-nev">Osztály<strong>oldal</strong></span>
         </a>
         <nav class="hub-nav" aria-label="Fő menü">${menuHtml()}</nav>
         <div class="hub-actions">

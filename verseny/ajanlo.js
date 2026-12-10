@@ -6,11 +6,13 @@
  *
  * Tiszta függvények, a böngésző tárhelyéhez és a DOM-hoz nem nyúlnak
  * (a verseny.js menti az adatot, a tesztek közvetlenül hívják őket).
+ * A ../kozos/haladas.js UTÁN kell betölteni: a témák rögzítése közös.
  *
  * A tárolt adat (szakmánként, a verseny.js STAT_KEY kulcsa alatt):
- *   temak: { témaId: { ok, ossz, u } }
+ *   temak: { témaId: { ok, ossz, u, d } } – lásd kozos/haladas.js
  *     ok, ossz: hibátlan és összes válasz a kezdetektől
  *     u: a legutóbbi legfeljebb ABLAK válasz, '1' hibátlan, '0' nem (pl. '1101')
+ *     d: az utolsó válasz napja
  *   hibak: { kérdésId: { n, jo, d } }
  *     n: hányszor rontottad el, jo: azóta hányszor sikerült egymás után,
  *     d: az utolsó hiba napja (ÉÉÉÉ-HH-NN)
@@ -20,7 +22,7 @@
  * ========================================================================= */
 
 const Ajanlo = (() => {
-  const ABLAK = 10;       // ennyi legutóbbi választ néz témánként
+  const ABLAK = Haladas.ABLAK;   // ennyi legutóbbi választ néz témánként
   const MIN = 3;          // ennyi válasz kell, hogy egy témáról véleményt mondjon
   const MEGTANULT = 2;    // ennyi egymás utáni hibátlan válasz után lekerül a hibalistáról
   const HATAR = 0.8;      // ez alatt gyenge egy téma
@@ -33,11 +35,7 @@ const Ajanlo = (() => {
     data.hibak = data.hibak || {};
     let lekerult = 0;
     for (const { tema, ok, id } of eredmenyek) {
-      const s = data.temak[tema] || { ok: 0, ossz: 0 };
-      s.ossz += 1;
-      if (ok) s.ok += 1;
-      s.u = `${s.u || ''}${ok ? 1 : 0}`.slice(-ABLAK);
-      data.temak[tema] = s;
+      Haladas.temaRogzit(data.temak, tema, ok, nap);
 
       if (!id) continue;
       const h = data.hibak[id];

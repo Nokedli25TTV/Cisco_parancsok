@@ -21,7 +21,9 @@
 const { esc, rich, store, shuffle, dayKey } = Hub;
 const main = document.getElementById('main');
 
-const STAT_KEY = 'hub-gyakorlo';     // { temak: { id: { ok, ossz } }, vizsgak: [{ d, pct, n }] }
+const STAT_KEY = 'hub-gyakorlo';     // { temak: { id: { ok, ossz, u, d } }, vizsgak: [{ d, pct, n }] } – témák: kozos/haladas.js
+const VIZSGA_MAX = 50;               // ennyi próbavizsga eredménye marad meg
+const VIZSGA_MENU = 10;              // ennyi látszik a menüben (a többi a Statisztikában)
 const CARD_KEY = 'hub-kartyak';      // { kártyaId: { b: doboz 1–5, d: 'ÉÉÉÉ-HH-NN' mikor esedékes } }
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -38,15 +40,18 @@ function setView(html, onLeave) {
   main.innerHTML = html;
 }
 
-function addStat(tema, ok) {
+/** Eredmények a témastatisztikába és a napi naplóba (kozos/haladas.js).
+ *  lista: [{ tema, ok }], forras: kviz | vizsga | parancs | alhalo */
+function addStats(lista, forras) {
+  if (!lista.length) return;
   const data = store.get(STAT_KEY, {});
   data.temak = data.temak || {};
-  const s = data.temak[tema] || { ok: 0, ossz: 0 };
-  s.ossz += 1;
-  if (ok) s.ok += 1;
-  data.temak[tema] = s;
+  const nap = dayKey();
+  lista.forEach(({ tema, ok }) => Haladas.temaRogzit(data.temak, tema, ok, nap));
   store.set(STAT_KEY, data);
+  Haladas.naploz(`gy-${forras}`, lista.filter((x) => x.ok).length, lista.length);
 }
+const addStat = (tema, ok, forras) => addStats([{ tema, ok }], forras);
 
 /** Jegyhatárok: dolgozatonként változik, ezért az eredmény mindkettő szerint megjelenik.
  *  hatarok: hány százaléktól jár a 2-es, 3-as, 4-es, 5-ös. */
@@ -236,9 +241,9 @@ function viewMenu() {
     </div>
     ${(data.vizsgak || []).length ? `
       <section class="section stage">
-        <div class="section-head"><h2 class="section-title">Korábbi próbavizsgák</h2></div>
+        <div class="section-head"><h2 class="section-title">Korábbi próbavizsgák</h2><a class="section-link" href="../statisztika/#gyakorlo">Részletes statisztika</a></div>
         <ul class="history panel">
-          ${data.vizsgak.map((v) => `<li><span>${esc(v.d)} · ${v.n} kérdés</span><span><strong>${v.pct}%</strong> – ${esc(gradesShort(v.pct))}</span></li>`).join('')}
+          ${data.vizsgak.slice(0, VIZSGA_MENU).map((v) => `<li><span>${esc(v.d)} · ${v.n} kérdés</span><span><strong>${v.pct}%</strong> – ${esc(gradesShort(v.pct))}</span></li>`).join('')}
         </ul>
       </section>` : ''}`);
 }
@@ -687,7 +692,7 @@ function startRun(mode, items, ujra) {
     if (run.shown[run.idx] || (!skip && !answered(run.idx))) return;
     if (skip) run.answers[run.idx] = null;
     run.shown[run.idx] = true;
-    addStat(run.items[run.idx].tema, isOk(run.idx));
+    addStat(run.items[run.idx].tema, isOk(run.idx), 'kviz');
     render();
   }
 
@@ -712,9 +717,9 @@ function startRun(mode, items, ujra) {
     const ms = Date.now() - run.start;
 
     if (isExam) {
-      run.items.forEach((it, i) => addStat(it.tema, isOk(i)));
+      addStats(run.items.map((it, i) => ({ tema: it.tema, ok: isOk(i) })), 'vizsga');
       const data = store.get(STAT_KEY, {});
-      data.vizsgak = [{ d: dayKey(), pct, n: total }, ...(data.vizsgak || [])].slice(0, 10);
+      data.vizsgak = [{ d: dayKey(), pct, n: total }, ...(data.vizsgak || [])].slice(0, VIZSGA_MAX);
       store.set(STAT_KEY, data);
     }
 
@@ -990,7 +995,7 @@ function viewTerminal() {
       score.ossz += 1;
       if (!helped) score.ok += 1;
       else queue.push(task);                         // amit segítséggel oldott meg, visszakerül a sor végére
-      addStat(task.t, !helped);
+      addStat(task.t, !helped, 'parancs');
       lines.push({ cls: 'done', html: helped ? '✓ Kész (segítséggel)' : '✓ Kész' });
     }
   }
@@ -1109,7 +1114,7 @@ function viewSubnet() {
     });
     score.ossz += 1;
     if (allOk) score.ok += 1;
-    addStat('alhalo', allOk);
+    addStat('alhalo', allOk, 'alhalo');
     main.querySelector('#sCheck').disabled = true;
     main.querySelector('#sScore').textContent = `${allOk ? 'Hibátlan! ' : ''}${score.ok} / ${score.ossz} hibátlan`;
     main.querySelector('#sNew').focus();
@@ -1300,6 +1305,7 @@ function viewCards() {
       due.setDate(due.getDate() + (ok ? BOX_DAYS[box] : 1));
       st[c.id] = { b: box, d: dayKey(due) };
       store.set(CARD_KEY, st);
+      Haladas.naploz('gy-kartya', ok ? 1 : 0, 1);
       if (ok && !retried.has(c.id)) known += 1;
       if (!ok && !retried.has(c.id)) {
         retried.add(c.id);

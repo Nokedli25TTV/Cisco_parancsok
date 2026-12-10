@@ -15,6 +15,7 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 | Jegyzetek | `jegyzetek/` | tantárgyankénti vázlatok, a végükön kvíz az adott témából |
 | Gyakorló | `gyakorlo/` | kvíz és próbavizsga (szabadon választható témák és kérdésszám), IOS-terminál, alhálózat-számítás, tanulókártyák (Leitner) |
 | Versenyfelkészítő | `verseny/` | OSZTV írásbeli, két szakmához. **Rendszerüzemeltető** (alapértelmezett): 60 kérdés, 60 perc, 120 pont, négy részben (alapismeretek, hálózatok, Windows Server és Linux, felhő). **Infokommunikációs:** 4 × 20 kérdés, 4 × 30 perc. Mindkettőhöz témagyakorlás és végtelen számolós feladat. A rendszerüzemeltetőnél párosítás, kiegészítés és szakmai angol is, külön gyakorolhatóan. Ajánlott gyakorlás: hibalista, gyenge és még nem gyakorolt témák |
+| Statisztika | `statisztika/` | a Gyakorló és a Versenyfelkészítő eredményei egy helyen: napi aktivitás, sorozat, felkészültség-becslés a versenyre, próbaverseny- és próbavizsga-előzmények, témánkénti eredmény trenddel |
 | Osztály | `osztaly/` | most hányadik óra, csengetési rend, visszaszámlálók, belépve hirdetések és mai órák |
 | Naptár, Órarend | `naptar/`, `orarend/` | belépés és jóváhagyás után, élő frissítéssel |
 | Fiók | `belepes/` | regisztráció, belépés, profil; adminnak tagkezelés és adatimport |
@@ -39,6 +40,7 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
   ott van, a parancstárakon is.
 * **Csak valódi adat:** a kezdőlap a böngészőben mentett eredményeket mutatja (gyakorló,
   tanulókártyák, versenyfelkészítő), és csak akkor, ha vannak. Kitalált statisztika nincs.
+  Alattuk a „Részletes statisztika” link a [Statisztika](#statisztika) oldalra visz.
 * Képernyőképek: [`docs/kepek/kezdolap-2/`](docs/kepek/kezdolap-2/).
 
 ![Kezdőlap asztali gépen](docs/kepek/kezdolap-2/asztali-sotet.jpg)
@@ -75,6 +77,33 @@ szakmánként külön):
   azonnal újragyakorolhatók. A kezdőlap Verseny-kártyáján „Hibáim” gomb jelenik meg, ha
   van mit ismételni.
 * Az ajánlás szabályai a `verseny/ajanlo.js`-ben vannak, egységtesztekkel.
+
+## Statisztika
+
+A `statisztika/` oldal a Gyakorló és a Versenyfelkészítő eredményeit mutatja egy helyen.
+Csak az ezen az eszközön, a böngészőben mentett adatból dolgozik; ahol nincs adat, ott ezt
+írja ki.
+
+* **Összesítés:** megoldott feladatok, gyakorlási napok, sorozat és a mostani hét.
+* **Napi aktivitás:** az utolsó 30 nap oszlopdiagramon, 6 hét táblázatban, és modulonként.
+* **Felkészültség (becslés):** a teljes feladatsorra várható pontszám, részenként is, és a
+  verseny napjáig hátralévő idő. Ez **becslés**, és így készül: témánként a legutóbbi 10
+  válaszod aránya, két „átlagos” válasz súlyával az átlagod felé húzva (két válaszból így
+  sem lesz 0% vagy 100%); a még nem gyakorolt témák az átlagodat kapják; egy részen belül a
+  témák egyenlő súllyal számítanak. Legalább 20 válasz kell hozzá, és kiírja, hány témában
+  van legalább 3 válaszod.
+* **Próbaversenyek, próbavizsgák:** vonaldiagram és táblázat (a legutóbbi 50). A
+  próbaversenynél a részenkénti eredmény is.
+* **Témák részletesen:** válaszok, arány, a legutóbbi 10 válasz, trend (legalább 6 válasz
+  után: az újabb és a régebbi fele között legalább 40 százalékpont a különbség) és az utolsó
+  gyakorlás napja. Rendezhető, a téma neve a gyakorlását nyitja.
+* A napi aktivitást, az utolsó gyakorlás napját és a részenkénti bontást 2026 decembere óta
+  menti az oldal; a korábbi eredmények összesítve látszanak.
+* A számítások a `kozos/haladas.js`-ben vannak, egységtesztekkel (`tesztek/haladas.test.js`).
+  A napi napló kulcsa `hub-aktivitas`: `{ napok: { 'ÉÉÉÉ-HH-NN': { forrás: [jó, összes] } } }`.
+* Képernyőképek (mintaadatokkal): [`docs/kepek/statisztika/`](docs/kepek/statisztika/).
+
+![Statisztika: felkészültség és próbaversenyek, asztali gépen](docs/kepek/statisztika/asztali-felkeszultseg-vilagos.jpg)
 
 ## Tartalom szerkesztése
 
@@ -122,7 +151,8 @@ bele: ezek a belépés mögött, az adatbázisban vannak.
 
 * `kozos/`: közös fejléc, menü és telefonos alsó sáv (`hub.js`), tervrendszer (`tema.css`,
   `hub.css`), az alsó sáv és a lapváltás stílusa (`navsav.css`), a kezdőlap (`kezdolap.css`,
-  `kezdolap.js`), adatbázis-kapcsolat (`fiok.js`), külső könyvtárak (`vendor/`)
+  `kezdolap.js`), a tanulási statisztika közös része (`haladas.js`), adatbázis-kapcsolat
+  (`fiok.js`), külső könyvtárak (`vendor/`)
 * Új menüpont: egy sor a `hub.js` `MENU` listájába (fejléc); ha telefonon is kell, a `ALSO`
   lista megfelelő paneljébe is (`panel: […]`), a rövid leírása pedig a `LEIRAS`-ba.
 * A parancstár motorja (`parancstar/app.js`) a Cisco- és a Linux-oldalt is kiszolgálja.
@@ -136,8 +166,9 @@ bele: ezek a belépés mögött, az adatbázisban vannak.
 * **Tesztek:** `node --test tesztek/*.test.js` (Node 18 vagy újabb, telepítés nélkül). Ellenőrzik a
   versenykérdések szerkezetét és pontozhatóságát (mindkét szakmáét, azt is, hogy a rendszerüzemeltetői
   próba minden részéhez elég kérdés van), a párosítós és kiegészítős feladatokat és a pontozásukat,
-  az ajánlót (hibalista, gyenge témák), a közös kérdésbankot és a bekötéseit (Gyakorló, Verseny,
-  jegyzetek), és minden számolós generátort 400-szor lefuttatnak (négy különböző, értelmes válasz,
-  ép ábra). Kérdés, jegyzet vagy generátor szerkesztése után futtasd le.
+  az ajánlót (hibalista, gyenge témák), a statisztika számításait (napló, sorozat, trend,
+  becslés), a közös kérdésbankot és a bekötéseit (Gyakorló, Verseny, jegyzetek), és minden
+  számolós generátort 400-szor lefuttatnak (négy különböző, értelmes válasz, ép ábra). Kérdés,
+  jegyzet vagy generátor szerkesztése után futtasd le.
 * Ütemterv: [technikai fejlesztési terv](docs/audit/05-fejlesztesi-terv.md). A következő lépés
   az automatikus tesztháló (1.1).
