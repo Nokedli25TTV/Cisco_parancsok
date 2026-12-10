@@ -69,7 +69,7 @@ Minden adatfájl elején ott a formátum leírása.
 | Linux-parancskártya | `linux/data.js` |
 | Jegyzet | `jegyzetek/data.js` |
 | Kvízkérdés, terminálfeladat, tanulókártya | `gyakorlo/kerdesek.js` |
-| Kvízkérdés az órai anyagokból, amely a Versenyben is megjelenik | `kozos/tananyag-kerdesek.js` |
+| Kvízkérdés, amely a Gyakorlóban és a Versenyben is megjelenik (órai anyagok, Windows Server, virtualizáció, felhő) | `kozos/tananyag-kerdesek.js` |
 | Versenykérdés, infokommunikációs (több helyes válasszal is) | `verseny/feladatok.js` |
 | Versenykérdés, rendszerüzemeltető (és a közös kérdések átvétele) | `verseny/feladatok-rsz.js` |
 | Számolós versenyfeladat (új számokkal minden alkalommal) | `verseny/generatorok.js` |

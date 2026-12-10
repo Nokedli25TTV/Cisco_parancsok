@@ -24,9 +24,9 @@
  * KARTYAK (tanulókártyák): { t: 'pakli id', e: 'eleje', h: 'hátulja' }
  *   A parancsos kártyák a parancstár data.js-éből készülnek maguktól.
  *
- * KÖZÖS KÉRDÉSEK: a tananyagokból írt kvízkérdések (EIGRP, PPP, tűzfal,
- *   Linux 4–8. stb.) a ../kozos/tananyag-kerdesek.js-ben vannak, mert a
- *   Verseny is használja őket. Itt csak hozzáfűzzük a témáikat és kérdéseiket.
+ * KÖZÖS KÉRDÉSEK: a tananyagokhoz írt kvízkérdések (EIGRP, PPP, tűzfal,
+ *   Linux 4–8., Windows Server, virtualizáció, felhő) a
+ *   ../kozos/tananyag-kerdesek.js-ben vannak, mert a Verseny is használja őket. Itt csak hozzáfűzzük a témáikat és kérdéseiket.
  * ========================================================================= */
 
 const TEMAK = [
@@ -38,7 +38,9 @@ const TEMAK = [
   { id: 'linux-jellemzok', targy: 'Szerverek – Linux', nev: 'Linux: jellemzők' },
   { id: 'linux-felepites', targy: 'Szerverek – Linux', nev: 'Linux: felépítés' },
   { id: 'linux-parancsok', targy: 'Szerverek – Linux', nev: 'Linux: parancsok' },
-  ...TANANYAG_TEMAK.filter((t) => t.targy === 'Szerverek – Linux')
+  ...TANANYAG_TEMAK.filter((t) => t.targy === 'Szerverek – Linux'),
+  ...TANANYAG_TEMAK.filter((t) => t.targy === 'Szerverek – Windows'),
+  ...TANANYAG_TEMAK.filter((t) => t.targy === 'Felhő és virtualizáció')
 ];
 
 const KERDESEK = [
@@ -616,7 +618,9 @@ const PAKLIK = [
   { id: 'ospf',    nev: 'OSPF fogalmak' },
   { id: 'linux',   nev: 'Linux fogalmak' },
   { id: 'fhs',     nev: 'Linux könyvtárak és fájlok' },
-  { id: 'wan',     nev: 'EIGRP, PPP, tűzfal' }
+  { id: 'wan',     nev: 'EIGRP, PPP, tűzfal' },
+  { id: 'windows', nev: 'Windows Server és AD' },
+  { id: 'felho',   nev: 'Felhő és virtualizáció' }
   /* + a parancstár kategóriái paklinként, automatikusan */
 ];
 
@@ -629,13 +633,19 @@ const KARTYAK = [
   { t: 'portok', e: 'DHCP', h: 'UDP 67 (szerver) és 68 (kliens)' },
   { t: 'portok', e: 'TFTP', h: 'UDP 69' },
   { t: 'portok', e: 'HTTP', h: 'TCP 80' },
+  { t: 'portok', e: 'Kerberos', h: '88 (TCP és UDP)' },
   { t: 'portok', e: 'POP3', h: 'TCP 110' },
   { t: 'portok', e: 'NTP', h: 'UDP 123' },
   { t: 'portok', e: 'IMAP', h: 'TCP 143' },
   { t: 'portok', e: 'SNMP', h: 'UDP 161 (trap: 162)' },
+  { t: 'portok', e: 'LDAP', h: '389 (TCP és UDP)' },
   { t: 'portok', e: 'HTTPS', h: 'TCP 443' },
+  { t: 'portok', e: 'SMB (Windows fájlmegosztás)', h: 'TCP 445' },
   { t: 'portok', e: 'Syslog', h: 'UDP 514' },
+  { t: 'portok', e: 'LDAPS', h: 'TCP 636' },
+  { t: 'portok', e: 'Global Catalog (AD)', h: 'TCP 3268 (titkosítva: 3269)' },
   { t: 'portok', e: 'RDP (távoli asztal)', h: 'TCP 3389' },
+  { t: 'portok', e: 'WinRM (PowerShell-távelérés)', h: 'TCP 5985 (HTTP) és 5986 (HTTPS)' },
 
   { t: 'ad', e: 'Közvetlenül csatlakozó hálózat', h: '0' },
   { t: 'ad', e: 'Statikus útvonal', h: '1' },
@@ -702,5 +712,43 @@ const KARTYAK = [
   { t: 'wan', e: 'DTE és DCE', h: 'DTE: az ügyfél routere · DCE: modem, CSU/DSU – ez adja az órajelet' },
   { t: 'wan', e: 'ZPF műveletek', h: 'inspect (állapottartó) · pass (csak egy irányba) · drop (eldob)' },
   { t: 'wan', e: 'ZPF self zóna', h: 'Maga a router; a neki szóló forgalom alapból nincs szűrve' },
-  { t: 'wan', e: 'ACL elhelyezése', h: 'Normál: a célhoz közel · kiterjesztett: a forráshoz közel' }
+  { t: 'wan', e: 'ACL elhelyezése', h: 'Normál: a célhoz közel · kiterjesztett: a forráshoz közel' },
+
+  { t: 'windows', e: 'Tartomány, fa, erdő', h: 'Tartomány: közös címtár és házirend · fa: összefüggő DNS-nevű tartományok · erdő: egy vagy több fa, közös sémával' },
+  { t: 'windows', e: 'Szervezeti egység (OU)', h: 'Mappa a tartományon belül: ide kerülnek a fiókok, ehhez köthető GPO, és erre delegálható a kezelés' },
+  { t: 'windows', e: 'GPO-k feldolgozási sorrendje (LSDOU)', h: 'Helyi → telephely (site) → tartomány → OU; ütközésnél a később feldolgozott nyer' },
+  { t: 'windows', e: 'Enforced és Block Inheritance', h: 'Block Inheritance: az OU nem örököl GPO-t felülről · Enforced: a GPO ezen is átjut, és nem írható felül' },
+  { t: 'windows', e: 'gpupdate /force és gpresult /r', h: 'Házirend azonnali frissítése · melyik GPO-k érvényesek a gépre és a felhasználóra' },
+  { t: 'windows', e: 'Az 5 FSMO-szerep', h: 'Erdőszinten: séma- és tartománynév-főkiszolgáló · tartományszinten: RID-, PDC-emulátor- és infrastruktúra-főkiszolgáló' },
+  { t: 'windows', e: 'PDC-emulátor', h: 'A tartomány időforrása, a jelszóváltások és a fiókzárolások elsődleges helye' },
+  { t: 'windows', e: 'Global Catalog', h: 'Az erdő összes objektumának részleges másolata; keresés és bejelentkezés több tartományban' },
+  { t: 'windows', e: 'AGDLP', h: 'Fiók → globális csoport → tartományi helyi csoport → jogosultság' },
+  { t: 'windows', e: 'Biztonsági és terjesztési csoport', h: 'Biztonsági: jogosultság adható rá · terjesztési: csak levelezőlista' },
+  { t: 'windows', e: 'Kerberos óraeltérés', h: 'Legfeljebb 5 perc; nagyobb eltérésnél a bejelentkezés meghiúsul' },
+  { t: 'windows', e: 'RODC', h: 'Csak olvasható tartományvezérlő kevéssé védett telephelyre; alapból nem tárol jelszót' },
+  { t: 'windows', e: 'DHCP folyamata (DORA)', h: 'Discover → Offer → Request → Acknowledge' },
+  { t: 'windows', e: 'DHCP-beállítások: 003, 006, 015', h: 'Alapértelmezett átjáró · DNS-kiszolgálók · DNS-tartománynév' },
+  { t: 'windows', e: 'DNS-rekordok: A, AAAA, CNAME, MX, PTR, SRV', h: 'IPv4-cím · IPv6-cím · álnév · levelezőszerver · fordított keresés · szolgáltatás helye (pl. tartományvezérlő)' },
+  { t: 'windows', e: 'NTFS- és megosztási jog együtt', h: 'Hálózaton át a kettő közül a szigorúbb érvényes; a tiltás (Deny) mindig erősebb' },
+  { t: 'windows', e: 'Server Core', h: 'Grafikus felület nélküli telepítés: kisebb támadási felület, kevesebb frissítés; sconfig, PowerShell, Windows Admin Center' },
+  { t: 'windows', e: 'Biztonsági napló: 4624 és 4625', h: 'Sikeres bejelentkezés · sikertelen bejelentkezés' },
+
+  { t: 'felho', e: 'IaaS, PaaS, SaaS', h: 'Infrastruktúra (VM, hálózat, tár) · platform (pl. App Service, felügyelt adatbázis) · kész szoftver (pl. Microsoft 365)' },
+  { t: 'felho', e: 'Megosztott felelősség', h: 'Az adat, a fiókok és a hozzáférések mindig az ügyfélé; IaaS → PaaS → SaaS felé egyre többet vállal a szolgáltató' },
+  { t: 'felho', e: 'Telepítési modellek', h: 'Nyilvános, privát, közösségi, hibrid (+ több felhő: multicloud)' },
+  { t: 'felho', e: 'CapEx és OpEx', h: 'Előre beruházás saját hardverre · használatarányos, folyamatos költség a felhőben' },
+  { t: 'felho', e: 'Vertikális és horizontális skálázás', h: 'Scale up: erősebb gép · scale out: több egyforma példány terheléselosztóval' },
+  { t: 'felho', e: 'Rendelkezésre állás – évi kiesés', h: '99% ≈ 3,65 nap · 99,9% ≈ 8,8 óra · 99,99% ≈ 53 perc · 99,999% ≈ 5 perc' },
+  { t: 'felho', e: 'RPO és RTO', h: 'RPO: mennyi adat veszhet el (időben) · RTO: mennyi idő alatt kell helyreállni' },
+  { t: 'felho', e: '3-2-1 mentési szabály', h: '3 példány, 2 különböző adathordozón, 1 másik telephelyen' },
+  { t: 'felho', e: 'Rendelkezésre állási zóna', h: 'Egy régión belül külön épület, külön áram és hűtés; a zónák közti redundancia egy adatközpont kiesését is túléli' },
+  { t: 'felho', e: 'Azure ↔ AWS: VM, objektumtár, hálózat', h: 'Virtual Machines ↔ EC2 · Blob Storage ↔ S3 · VNet ↔ VPC' },
+  { t: 'felho', e: 'Azure ↔ AWS: identitás, monitorozás, IaC', h: 'Entra ID + RBAC ↔ IAM · Azure Monitor ↔ CloudWatch · ARM/Bicep ↔ CloudFormation' },
+  { t: 'felho', e: 'Azure RBAC: Owner, Contributor, Reader', h: 'Minden, hozzáférés-kiosztással · minden, kivéve a hozzáférés-kiosztást · csak olvasás' },
+  { t: 'felho', e: '1. és 2. típusú hipervizor', h: 'Közvetlenül a hardveren (Hyper-V, ESXi, KVM) · egy operációs rendszeren futó program (VirtualBox, VMware Workstation)' },
+  { t: 'felho', e: 'Virtuális gép és konténer', h: 'VM: saját kernel, teljes OS · konténer: a gazda kernelét használja, kisebb, gyorsabban indul' },
+  { t: 'felho', e: 'docker run -p 8080:80', h: 'A gazdagép 8080-as portja → a konténer 80-as portja' },
+  { t: 'felho', e: 'Kubernetes: pod, Deployment, node', h: 'Legkisebb egység (konténer[ek]) · előírt példányszám fenntartása · a fürt egy gépe' },
+  { t: 'felho', e: 'CI/CD', h: 'Folyamatos integráció: minden változás automatikus fordítása és tesztelése · folyamatos szállítás/telepítés: automatikus kiadás' },
+  { t: 'felho', e: 'Terraform: plan és apply', h: 'Megmutatja a tervezett változásokat · végrehajtja őket' }
 ];
