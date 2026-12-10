@@ -32,50 +32,11 @@ const main = document.getElementById('main');
 
 const FUTO_KEY = 'hub-verseny-futo';      // a félbehagyott próbaverseny teljes állapota (szakmával)
 const SZAKMA_KEY = 'hub-verseny-szakma';  // a kiválasztott szakma id-je
+const VIZSGA_MAX = 50;                    // ennyi próbaverseny eredménye marad meg szakmánként
+const VIZSGA_MENU = 10;                   // ennyi látszik a menüben (a többi a Statisztikában)
 
-/* Szakmánként: tartalom, tárolási kulcs és a próbaverseny formája.
- * statKey: { temak: { id: { ok, ossz, u } }, hibak: { kérdésId: { n, jo, d } },
- *            vizsgak: [{ d, tipus, pont, max, perc }] }  – részletek: ajanlo.js
- *
- * forma 'reszenkent' (infokom): minden rész külön feladatsor, saját idővel
- *   (r.perc), 15 kétpontos + 5 négypontos kérdés; a jelölés arányos pontot ér.
- * forma 'egyben' (rsz): egy feladatsor, benne a részek r.db kérdéssel, közös
- *   idő (teljesPerc); egy rész külön is írható (reszKerdes kérdés, ugyanennyi
- *   perc). Minden kérdés 2 pont, és csak a hibátlan megoldás ér pontot. */
-const SZAKMAK = [
-  {
-    id: 'rsz', kod: '5 0612 12 02', rovid: 'Rendszerüzemeltető',
-    nev: 'Informatikai rendszer- és alkalmazás-üzemeltető technikus',
-    datum: '2027-01-18', kezdes: '10:00',
-    statKey: 'hub-verseny-rsz',
-    reszek: RSZ_RESZEK, temak: RSZ_TEMAK, kerdesek: RSZ_KERDESEK, generatorok: RSZ_GENERATOROK,
-    forma: 'egyben', teljesPerc: 60, reszKerdes: 20,
-    genMax: { alap: 2, halo: 3 },
-    mindentVagySemmit: true,
-    egyseg: 'rész',
-    leiras: 'Egy feladatsor négy részben: 60 kérdés, 60 perc, 120 pont.',
-    mod: {
-      verseny: 'Az előválogató időre: 60 kérdés négy részben, 60 perc, 120 pont. Vagy csak egy rész: 20 kérdés, 20 perc.',
-      szamolas: 'Végtelen számolós feladat levezetéssel: alhálózat, maszk, számrendszer, átviteli idő, teljesítmény.'
-    }
-  },
-  {
-    id: 'infokom', kod: '5 0612 12 01', rovid: 'Infokommunikációs',
-    nev: 'Infokommunikációs hálózatépítő és -üzemeltető technikus',
-    datum: '2027-01-06', kezdes: '10:00',
-    statKey: 'hub-verseny',
-    reszek: VERSENY_RESZEK, temak: VERSENY_TEMAK, kerdesek: VERSENY_KERDESEK, generatorok: Szamolo.GENERATOROK,
-    forma: 'reszenkent',
-    genMax: { it: 2, halo: 3, elek: 8, tavk: 6 },
-    mindentVagySemmit: false,
-    egyseg: 'feladatsor',
-    leiras: 'Négy feladatsor, 4 × 30 perc, 200 pont.',
-    mod: {
-      verseny: 'Az írásbeli időre: négy feladatsor, 80 kérdés, 120 perc, 200 pont. Vagy csak egy feladatsor 30 perc alatt.',
-      szamolas: 'Végtelen számolós feladat ábrával és levezetéssel: ellenállások, dB, váltakozó áram, optika, moduláció.'
-    }
-  }
-];
+/* A szakmák leírása a szakmak.js-ben van (VERSENY_SZAKMAK). */
+const SZAKMAK = VERSENY_SZAKMAK;
 const SZAKMA = new Map(SZAKMAK.map((s) => [s.id, s]));
 
 /* Az aktuális szakma adatai: szakmaBeallit() tölti fel őket */
@@ -129,6 +90,7 @@ function statRogzit(eredmenyek) {
   const data = store.get(STAT_KEY, {});
   const lekerult = Ajanlo.rogzit(data, eredmenyek, dayKey());
   store.set(STAT_KEY, data);
+  Haladas.naploz(`vz-${SZ.id}`, eredmenyek.filter((e) => e.ok).length, eredmenyek.length);
   return lekerult;
 }
 
@@ -550,9 +512,9 @@ function viewMenu() {
 
     ${vizsgak.length ? `
       <section class="section stage">
-        <div class="section-head"><h2 class="section-title">Korábbi próbaversenyek</h2></div>
+        <div class="section-head"><h2 class="section-title">Korábbi próbaversenyek</h2><a class="section-link" href="../statisztika/#verseny">Részletes statisztika</a></div>
         <ul class="history panel">
-          ${vizsgak.map((v) => `<li><span>${esc(v.d)} · ${esc(vizsgaNev(v.tipus))}${v.perc ? ` · ${v.perc} perc` : ''}</span><span><strong>${v.pont} / ${v.max}</strong> pont (${szazalek(v.pont, v.max)}%)</span></li>`).join('')}
+          ${vizsgak.slice(0, VIZSGA_MENU).map((v) => `<li><span>${esc(v.d)} · ${esc(vizsgaNev(v.tipus))}${v.perc ? ` · ${v.perc} perc` : ''}</span><span><strong>${v.pont} / ${v.max}</strong> pont (${szazalek(v.pont, v.max)}%)</span></li>`).join('')}
         </ul>
       </section>` : ''}
 
@@ -768,8 +730,14 @@ function viewVizsga(st) {
     const perc = Math.max(1, Math.round((vege - st.start) / 60000));
 
     statRogzit(st.items.map((it, i) => eredmenyBol(it, pontok[i] === it.p)));
+    const reszek = {};
+    st.items.forEach((it, i) => {
+      const r = reszek[it.resz] || (reszek[it.resz] = [0, 0]);
+      r[0] += pontok[i];
+      r[1] += it.p;
+    });
     const data = store.get(STAT_KEY, {});
-    data.vizsgak = [{ d: dayKey(), tipus: st.tipus, pont, max, perc }, ...(data.vizsgak || [])].slice(0, 15);
+    data.vizsgak = [{ d: dayKey(), tipus: st.tipus, pont, max, perc, reszek }, ...(data.vizsgak || [])].slice(0, VIZSGA_MAX);
     store.set(STAT_KEY, data);
     store.set(FUTO_KEY, null);
 

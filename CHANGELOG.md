@@ -13,6 +13,32 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
 ## [Kiadatlan]
 
 ### Új
+- **Statisztika oldal** (`statisztika/`, a menüben a Verseny után, telefonon a Tanulás
+  panelen): a Gyakorló és a Versenyfelkészítő eredményei egy helyen. Csak az ezen az
+  eszközön mentett, valódi adatot mutatja; ahol nincs adat, ott ezt írja ki.
+  - **Összesítés:** megoldott feladatok, gyakorlási napok, sorozat (hány egymást követő
+    napon gyakoroltál; a mai nap estig nem szakítja meg), és a mostani hét;
+  - **napi aktivitás:** oszlopdiagram az utolsó 30 napról, heti összesítés 6 hétre, és
+    modulonként, mennyit gyakoroltál;
+  - **felkészültség (becslés):** várható pontszám a teljes feladatsorra, részenként is
+    (pl. „≈ 75 pont a 120-ból”), és hány nap van a versenyig. Témánként a legutóbbi 10
+    válasz számít, az átlagod felé húzva, hogy két válaszból ne legyen 0% vagy 100%; a
+    még nem gyakorolt témák az átlagodat kapják. Csak 20 válasz után jelenik meg, és
+    kiírja, hány témában van elég adat;
+  - **próbaverseny-előzmények:** vonaldiagram a próbák eredményéről (teli pont: teljes
+    feladatsor, üres: egy rész) és táblázat időtartammal, részenkénti százalékkal;
+  - **témák részletesen:** témánként a válaszok száma, aránya, a legutóbbi 10 válasz,
+    trend (javul, romlik, stabil, legalább 6 válasz után) és mikor gyakoroltad utoljára.
+    Sorba rendezhető (tananyag szerint, leggyengébb elöl, legrégebben gyakorolt elöl), a
+    téma neve a gyakorlását nyitja;
+  - **Gyakorló:** a kvíztémák tantárgyanként, a próbavizsgák eredménye, és a tanulókártyák
+    dobozonként, a mára esedékesekkel;
+  - a diagramok egérrel és billentyűzettel (Tab) is olvashatók, és minden értékük
+    táblázatban is megvan; telefonon a témák soronként egy blokkba rendeződnek.
+- **Új közös modul: `kozos/haladas.js`.** Ezzel rögzít a Gyakorló és a Verseny, és ebből
+  számol a Statisztika: napi napló (`hub-aktivitas`, 400 napig), témánként az utolsó
+  gyakorlás napja, sorozat, heti összesítés, trend és becslés, **13 új egységteszttel**.
+  A szakmák leírása (`verseny/szakmak.js`) külön fájlba került, **4 új teszttel**.
 - **46 új hálózati kérdés** saját megfogalmazásban, a rendszerüzemeltető négy legvékonyabb
   hálózati témájába (köztük 2 párosítás és 5 kiegészítés):
   - **hálózatfelügyelet** (5 → 20): CDP és LLDP, syslog-szintek és -üzenetek, időbélyeg,
@@ -162,6 +188,12 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
   szerkezete és pontozhatósága, a számolós generátorok kimenete.
 
 ### Változott
+- A Gyakorló és a Verseny mostantól naponta is rögzíti, mennyit gyakoroltál, és témánként az
+  utolsó gyakorlás napját; a próbaversenynél a részenkénti pontszámot is. A korábbi
+  eredmények megmaradnak, összesítve látszanak.
+- A próbavizsgákból és a próbaversenyekből a legutóbbi 50 marad meg (eddig 10, illetve 15).
+  A menüben továbbra is a legutóbbi 10 látszik, mellette „Részletes statisztika” link.
+- **Kezdőlap:** „Részletes statisztika” link a saját eredményeid alatt, ha van eredményed.
 - **Gyakorló: új kvíz és próbavizsga.**
   - **Beállítás:** a témák tantárgyanként csoportosítva, egy kattintással ki-be kapcsolhatók.
     Minden témánál látszik a kérdések száma és az eddigi eredményed. A kérdésszám szabadon

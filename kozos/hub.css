@@ -260,6 +260,13 @@ kbd {
 }
 .section-title { font-size: 19px; font-weight: 600; }
 .section-note { color: var(--fg-faint); font-size: 13.5px; }
+.section-link {
+  color: var(--accent);
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.section-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .eyebrow {
   color: var(--fg-faint);
@@ -1027,6 +1034,23 @@ select.field { appearance: auto; }
 .bells-own span { color: var(--fg); font-family: var(--font-ui); font-size: 14px; }
 
 /* ---------- 8. Reszponzív, nyomtatás ---------- */
+/* Közepes szélességen a menü szorosabb, hogy a fejléc egy sorban maradjon;
+   1060 px alatt a márkából csak a logó látszik (a név a képernyőolvasónak megmarad) */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .hubbar-inner { column-gap: 14px; }
+  .hub-nav a { padding: 7px 8px; font-size: 14px; }
+}
+@media (min-width: 761px) and (max-width: 1060px) {
+  .hub-brand-nev {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 860px) {
   .notes-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .notes-toc { position: static; max-height: none; }

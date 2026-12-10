@@ -77,7 +77,7 @@ hozzáférés nélküli águkon lehetett kipróbálni (lásd K-04).
 | Kártya-haladás megmarad a parancstár szövegének javítása után | ⚠️ | az azonosító a parancs szövegéből készül (T-06) |
 | **Próbavizsga:** időre (1 perc/kérdés), 10/20/30 kérdés, jegy kétféle határral, hibák átnézése | ✅ | |
 | Próbavizsga: a parancsos kérdések követik a témaválasztást | ⚠️ | nem követik (K-01) |
-| Témánkénti statisztika (jó/összes), utolsó 10 próbavizsga | ✅ | csak összesítés, időbeli előzmény nincs |
+| Témánkénti statisztika (jó/összes), utolsó 10 próbavizsga | ✅ | 2026 decemberétől: napi napló, utolsó gyakorlás napja, 50 próbavizsga, közös Statisztika oldal (`statisztika/`) |
 | Gyenge témák kiemelése, személyre szabott ismétlés kvízkérdésekre | ❌ | |
 
 ## 2.6 Fiók és osztály-funkciók (belépős)

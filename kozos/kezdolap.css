@@ -99,6 +99,7 @@ a.db-chip:hover { border-color: var(--border-strong); background: color-mix(in o
 .db-stat dd { margin: 2px 0 0; }
 .db-stat-num { display: block; color: var(--fg); font: 600 22px/1.25 var(--font-mono); letter-spacing: -0.02em; }
 .db-stat small { display: block; overflow: hidden; color: var(--fg-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.db-stat-link { align-self: flex-start; margin-top: 2px; }
 
 .db-hero-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 10px; }
 .db-hero-foot .hub-icon { width: 18px; height: 18px; transition: transform 200ms var(--ease-out); }

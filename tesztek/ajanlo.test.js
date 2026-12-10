@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { betolt } = require('./betolto');
 
-const { Ajanlo } = betolt(['verseny/ajanlo.js'], ['Ajanlo']);
+const { Ajanlo } = betolt(['kozos/haladas.js', 'verseny/ajanlo.js'], ['Ajanlo']);
 
 const NAP = '2026-12-10';
 const eredmenyek = (tema, minta, id) => minta.split('').map((c) => ({ tema, ok: c === '1', id }));
@@ -15,7 +15,7 @@ const eredmenyek = (tema, minta, id) => minta.split('').map((c) => ({ tema, ok: 
 test('a témastatisztika összesít, és a legutóbbi válaszokat is megőrzi', () => {
   const data = {};
   Ajanlo.rogzit(data, eredmenyek('halo-cim', '0011'), NAP);
-  assert.deepEqual({ ...data.temak['halo-cim'] }, { ok: 2, ossz: 4, u: '0011' });
+  assert.deepEqual({ ...data.temak['halo-cim'] }, { ok: 2, ossz: 4, u: '0011', d: NAP });
 
   Ajanlo.rogzit(data, eredmenyek('halo-cim', '1'.repeat(Ajanlo.ABLAK)), NAP);
   const s = data.temak['halo-cim'];
@@ -27,7 +27,7 @@ test('a témastatisztika összesít, és a legutóbbi válaszokat is megőrzi', 
 test('a régi (legutóbbi válaszok nélküli) statisztika folytatható', () => {
   const data = { temak: { 'nos-linux': { ok: 5, ossz: 9 } } };
   Ajanlo.rogzit(data, [{ tema: 'nos-linux', ok: true }], NAP);
-  assert.deepEqual({ ...data.temak['nos-linux'] }, { ok: 6, ossz: 10, u: '1' });
+  assert.deepEqual({ ...data.temak['nos-linux'] }, { ok: 6, ossz: 10, u: '1', d: NAP });
 });
 
 test('az elrontott kérdés a hibalistára kerül, két egymás utáni jó után lekerül', () => {
@@ -60,7 +60,7 @@ test('egy próbaverseny eredményei egyszerre rögzíthetők', () => {
   ], NAP);
   assert.equal(le, 0);
   assert.deepEqual(Object.keys(data.hibak).sort(), ['x', 'z']);
-  assert.deepEqual({ ...data.temak.a }, { ok: 1, ossz: 2, u: '01' });
+  assert.deepEqual({ ...data.temak.a }, { ok: 1, ossz: 2, u: '01', d: NAP });
 });
 
 test('a téma eredménye a legutóbbi válaszokból számol, ha van elég', () => {

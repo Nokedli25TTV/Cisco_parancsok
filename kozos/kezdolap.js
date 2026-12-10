@@ -130,6 +130,7 @@
       <div class="db-stat"><dt>${esc(s.cim)}</dt><dd><span class="db-stat-num">${esc(s.szam)}</span><small>${esc(s.al)}</small></dd></div>`).join('');
     $('dbStatok').hidden = false;
   }
+  if (vanAdat) $('dbStatLink').hidden = false;
 
   /* ---------- Most: óra / szünet, és a legközelebbi visszaszámláló ---------- */
   function oraAllapot(d) {
