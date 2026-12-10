@@ -100,6 +100,13 @@ test('minden téma kap kérdést', () => {
   for (const t of RSZ_TEMAK) assert.ok(hasznalt.has(t.id), `${t.id}: üres téma`);
 });
 
+test('minden témában legalább 12 statikus kérdés van, hogy a témagyakorlás ne ismétlődjön hamar', () => {
+  for (const t of RSZ_TEMAK) {
+    const db = RSZ_KERDESEK.filter((k) => k.t === t.id).length;
+    assert.ok(db >= 12, `${t.id}: csak ${db} kérdés`);
+  }
+});
+
 test('minden részből kitelik a teljes próba és a külön írt rész is', () => {
   for (const r of RSZ_RESZEK) {
     const db = RSZ_KERDESEK.filter((k) => TEMA.get(k.t).resz === r.id).length;

@@ -13,6 +13,20 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
 ## [Kiadatlan]
 
 ### Új
+- **46 új hálózati kérdés** saját megfogalmazásban, a rendszerüzemeltető négy legvékonyabb
+  hálózati témájába (köztük 2 párosítás és 5 kiegészítés):
+  - **hálózatfelügyelet** (5 → 20): CDP és LLDP, syslog-szintek és -üzenetek, időbélyeg,
+    SNMP (MIB, get és trap, közösségi név), NTP (stratum, port), forgalomfigyelés, porttükrözés;
+  - **vezeték nélküli hálózat** (4 → 19): csatornák és sávok, rejtett SSID, CSMA/CA, vezérlő
+    és lightweight AP, PoE, gonosz iker, WPS, vendéghálózat, csatornaszélesség, Packet Tracer
+    AP, zavarforrások, RADIUS, Wi-Fi-generációk;
+  - **DHCP, DNS, NAT** (11 → 19): MX-rekord, kizárt címek, `default-router`, inside global,
+    `ip nat inside/outside`, bérleti idő, névfeloldási hiba, `show ip nat translations`;
+  - **eszközök és IOS** (12 → 20): `enable secret`, SSH-előfeltételek és kulcsgenerálás,
+    `logging synchronous`, mentés TFTP-re, gyári visszaállítás, `show version`,
+    jelszó-visszaállítás.
+  A rendszerüzemeltető bankja így 659 → 705 kérdés, a hálózatok része 189 → 235. Új
+  egységteszt őrzi, hogy minden témában legalább 12 kérdés legyen.
 - **Ajánlott gyakorlás a Versenyben** (mindkét szakmánál), a saját eredményeid alapján:
   - **hibalista:** minden elrontott kérdés felkerül rá, gyakorlásból és próbaversenyről is.
     Ami kétszer egymás után sikerül, lekerül róla. A „Hibáid ismétlése” egy körben legfeljebb

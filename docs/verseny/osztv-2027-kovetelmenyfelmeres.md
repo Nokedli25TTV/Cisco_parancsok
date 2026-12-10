@@ -461,19 +461,25 @@ Ezzel együtt a gyakorló régi Linux-kérdései (Linux 1–3., parancsok) átke
 kérdésbankba. Ebből 55 a Versenyben is megjelenik, 27 csak a Gyakorlóban marad (`rsz: false`):
 ezek órai érdekességek, vagy a Versenyben már van hasonló kérdés. Az alapismeretek 35 új saját
 kérdést kaptak (Git, CSS, SQL, projekt, elektrotechnika, számrendszer, kábelezés, mentés,
-hardver). Jelenleg 659 kérdés van: 99 átvett, 162 saját versenykérdés, 81 új típusú és 317 közös.
+hardver).
+
+Utána a hálózatok négy legvékonyabb témája 46 új saját kérdést kapott, köztük 2
+párosítást és 5 kiegészítést. Hálózatfelügyelet: 5 → 20, vezeték nélküli hálózat: 4 → 19, DHCP,
+DNS és NAT: 11 → 19, eszközök és IOS: 12 → 20. Jelenleg 705 kérdés van: 99 átvett, 201 saját
+versenykérdés, 88 új típusú és 317 közös.
 
 | Rész | Kérdés | Ebből párosítás, kiegészítés, angol | Cél |
 |---|---:|---:|---:|
 | I. Alapismeretek (ebből Linux-alapok az operációs rendszereknél: 21) | 146 | 21 | ~90 |
-| II. Hálózatok (ebből közös: EIGRP 18, STP és EtherChannel 15, WAN 14, PPP 16, ACL és tűzfal 19) | 189 | 27 | ~130 |
+| II. Hálózatok (ebből közös: EIGRP 18, STP és EtherChannel 15, WAN 14, PPP 16, ACL és tűzfal 19) | 235 | 34 | ~130 |
 | III. Hálózati OS (Windows Server és AD 72, Linux 139, virtualizáció 23) | 234 | 22 | ~120 |
 | IV. Felhő (modellek 21, szolgáltatások 23, üzemeltetés 24, DevOps és biztonság 22) | 90 | 11 | ~70 |
 
 A próbaverseny a részeken belül témánként felváltva húz, ezért a sok Linux-kérdés nem szorítja ki
 a Windows Servert és a virtualizációt. Az 1–5. lépés elkészült. Még hátravan a 6. lépés, a
-laborfeladatlapok (január 18. után). Tartalmilag a hálózatfelügyelet (CDP, syslog, SNMP, NTP: 5)
-és a vezeték nélküli hálózat (4) témája a legvékonyabb.
+laborfeladatlapok (január 18. után). Minden téma legalább 12 kérdést tartalmaz. A legkevesebb a
+számrendszereknél (12) és az elektrotechnikánál (14) van, de ezekhez számolós feladatok is
+tartoznak, amelyek mindig új számokkal jönnek.
 
 ---
 
