@@ -1124,9 +1124,14 @@ function gyakorlas(cfg) {
   window.scrollTo(0, 0);
 }
 
-/** Feladattípus-szűrő: tipusok (Set: val, par, kieg) és/vagy csak szakmai angol */
-const SZURO_NELKUL = { tipusok: null, angol: false };
-const illik = (k, szuro) => (!szuro.tipusok || szuro.tipusok.has(k.tipus || 'val')) && (!szuro.angol || Boolean(k.angol));
+/** Feladatszűrő: tipusok (Set: val, par, kieg), csak szakmai angol, csak a
+ *  korábbi versenyek kérdései */
+const SZURO_NELKUL = { tipusok: null, angol: false, korabbi: false };
+const illik = (k, szuro) => (!szuro.tipusok || szuro.tipusok.has(k.tipus || 'val'))
+  && (!szuro.angol || Boolean(k.angol)) && (!szuro.korabbi || Boolean(k.el));
+/** Jöhet-e számolós feladat: csak feleletválasztásként, nem angol és nem korábbi versenyes körben */
+const szamolhatSzuro = (szamolos, szuro) => szamolos && !szuro.angol && !szuro.korabbi
+  && (!szuro.tipusok || szuro.tipusok.has('val'));
 
 /** Közvetlen linkek: #tema=par, #tema=kieg, #tema=angol */
 const GYORS_SZUROK = {
@@ -1200,7 +1205,7 @@ function erintetlenKor() {
  *  (alapból ugyanezekből a témákból). false, ha nincs egy kérdés sem. */
 function temaKor(temak, { db = 10, szamolos = true, szuro = SZURO_NELKUL, cim = 'Témagyakorlás', vissza = '#tema', ujra = null } = {}) {
   const statikus = KERDESEK.filter((k) => temak.has(k.t) && illik(k, szuro)).map((k) => ({ t: k.t, k }));
-  const szamolhat = szamolos && !szuro.angol && (!szuro.tipusok || szuro.tipusok.has('val'));
+  const szamolhat = szamolhatSzuro(szamolos, szuro);
   const gens = szamolhat ? GENERATOROK.filter((g) => temak.has(g.tema)) : [];
   /* Számszerű körben a generátorok kétszeres súllyal kerülnek a készletbe
    * (mindig új számokkal), a „Mind” körben mindegyik egyszer. */
@@ -1231,107 +1236,249 @@ function szamolasKor(genIdk) {
   });
 }
 
+/* Ikonok és jelölőnégyzet a beállítóhoz (kozos/beallito.css, mint a Gyakorlóban) */
+const GY_IKON = {
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  minus: '<path d="M6 12h12"/>',
+  plus: '<path d="M12 6v12M6 12h12"/>',
+  tovabb: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+};
+const gyIkon = (nev, cls = '') => `<svg class="gy-ic${cls ? ` ${cls}` : ''}" viewBox="0 0 24 24" aria-hidden="true">${GY_IKON[nev]}</svg>`;
+const gyBox = `<span class="gy-box" aria-hidden="true">${gyIkon('check', 'gy-ic-check')}${gyIkon('minus', 'gy-ic-mixed')}</span>`;
+
+const TEMA_BEALLITAS_KEY = 'hub-verseny-tema-beallitas';   // { szakmaId: { temak, n, mind, tipusok, angol, szamolos, korabbi } }
+const TEMA_DB = [5, 10, 15, 20, 30, 50];
+
+/** Témagyakorlás beállítója: a Gyakorló kvízének elrendezése (témák csoportonként
+ *  jelölőnégyzettel, kérdésszám léptetővel és csúszkával, kapcsolók, összegzés). */
 function viewTemaBeallitas() {
   const stat = store.get(STAT_KEY, {}).temak || {};
-  const temak = new Set(TEMAK.map((t) => t.id));
-  let db = 20;
-  let szamolos = true;
-  const darab = (id) => KERDESEK.filter((k) => k.t === id).length + GENERATOROK.filter((g) => g.tema === id).length;
+  const idk = TEMAK.map((t) => t.id);
+  const mentett = (store.get(TEMA_BEALLITAS_KEY, {}) || {})[SZ.id] || {};
+
   /* Feladattípusok: csak ha a szakmában több típus is van */
   const tipusDb = Object.fromEntries(Object.keys(TIPUS_NEV).map((t) => [t, KERDESEK.filter((k) => (k.tipus || 'val') === t).length]));
   const angolDb = KERDESEK.filter((k) => k.angol).length;
+  const korabbiDb = KERDESEK.filter((k) => k.el).length;
   const vanTipus = tipusDb.par + tipusDb.kieg + angolDb > 0;
-  const tipusok = new Set(Object.keys(TIPUS_NEV).filter((t) => tipusDb[t]));
-  let csakAngol = false;
+  const tipusIdk = Object.keys(TIPUS_NEV).filter((t) => tipusDb[t]);
+
+  const mentettTemak = Array.isArray(mentett.temak) ? mentett.temak.filter((id) => idk.includes(id)) : [];
+  const temak = new Set(mentett.temak === 'mind' || !mentettTemak.length ? idk : mentettTemak);
+  const mentettTipus = Array.isArray(mentett.tipusok) ? mentett.tipusok.filter((t) => tipusIdk.includes(t)) : [];
+  const tipusok = new Set(mentettTipus.length ? mentettTipus : tipusIdk);
+  let want = Number(mentett.n) > 0 ? Math.round(Number(mentett.n)) : 20;
+  let mind = mentett.mind === true;
+  let csakAngol = Boolean(mentett.angol) && angolDb > 0;
+  let szamolos = mentett.szamolos !== false;
+  let csakKorabbi = Boolean(mentett.korabbi) && korabbiDb > 0;
+  let db = 0;
+
+  const szuro = () => ({ tipusok: vanTipus ? new Set(tipusok) : null, angol: csakAngol, korabbi: csakKorabbi });
+  /** Egy téma feladatai a mostani szűréssel: statikus kérdések + (ha jöhetnek) számolósak */
+  const temaDb = (id, sz) => KERDESEK.filter((k) => k.t === id && illik(k, sz)).length
+    + (szamolhatSzuro(szamolos, sz) ? GENERATOROK.filter((g) => g.tema === id).length : 0);
+
+  const sor = (t) => {
+    const s = stat[t.id];
+    const e = s && s.ossz >= 3 ? Math.round((s.ok / s.ossz) * 100) : null;
+    const szint = e === null ? '' : e >= 80 ? 'jo' : e >= 50 ? 'kozepes' : 'gyenge';
+    return `<button class="gy-topic" type="button" role="checkbox" aria-checked="${temak.has(t.id)}" data-id="${t.id}">
+      ${gyBox}
+      <span class="gy-topic-name">${esc(t.nev)}</span>
+      ${e === null ? '' : `<span class="gy-topic-score" data-szint="${szint}" title="Eddig ${e}% hibátlan (${s.ok} / ${s.ossz})">${e}%</span>`}
+      <span class="gy-topic-count" data-db="${t.id}"></span>
+    </button>`;
+  };
+  const kapcsolo = (id, cim, leiras, be) => `
+    <button class="gy-switch" type="button" role="switch" aria-checked="${be}" data-kapcs="${id}">
+      <span class="gy-switch-text"><b>${cim}</b><small>${leiras}</small></span>
+      <span class="gy-switch-track" aria-hidden="true"><span></span></span>
+    </button>`;
 
   setView(`
-    <div class="stage">
+    <div class="gy-wrap">
       <div class="page-head">
         <a class="back-link" href="#">← Versenyfelkészítő</a>
         <h1 class="page-title">Témagyakorlás</h1>
         <p class="page-sub">Kérdésenként azonnal látod a megoldást és a magyarázatot. A százalék a témában eddig hibátlanul megoldott kérdések aránya.</p>
       </div>
-      <div class="panel setup">
-        ${RESZEK.map((r) => `
-          <div class="setup-group">
-            <div class="vz-csoport-fej">
-              <p class="label">${r.rom} ${esc(r.nev)}</p>
-              <button class="btn btn-small" type="button" data-resz="${r.id}">Mind / egyik sem</button>
+
+      <div class="gy-setup">
+        <section class="panel gy-topics" aria-labelledby="vzTemakCim">
+          <div class="gy-sec-head">
+            <h2 class="gy-sec-title" id="vzTemakCim">Témák</h2>
+            <span class="gy-sec-note" id="temaSum"></span>
+            <button class="gy-link" type="button" id="mindTema"></button>
+          </div>
+          ${RESZEK.map((r) => `
+            <div class="gy-group">
+              <button class="gy-group-head" type="button" role="checkbox" aria-checked="true" data-resz="${r.id}">
+                ${gyBox}
+                <span class="gy-group-name">${r.rom} ${esc(r.nev)}</span>
+                <span class="gy-group-meta" data-resz-meta="${r.id}"></span>
+              </button>
+              <div class="gy-topic-list">${TEMAK.filter((t) => t.resz === r.id).map(sor).join('')}</div>
+            </div>`).join('')}
+        </section>
+
+        <div class="gy-side">
+          <section class="panel gy-count" aria-labelledby="vzSzamCim">
+            <div class="gy-sec-head">
+              <h2 class="gy-sec-title" id="vzSzamCim">Kérdések száma</h2>
+              <div class="gy-stepper">
+                <button class="gy-step" type="button" data-step="-1" aria-label="Eggyel kevesebb kérdés">${gyIkon('minus')}</button>
+                <output class="gy-count-num" id="dbKi" for="dbCsuszka" aria-live="polite"></output>
+                <button class="gy-step" type="button" data-step="1" aria-label="Eggyel több kérdés">${gyIkon('plus')}</button>
+              </div>
             </div>
-            <div class="chip-row">
-              ${TEMAK.filter((t) => t.resz === r.id).map((t) => {
-                const s = stat[t.id];
-                return `<button class="chip" type="button" data-id="${t.id}" aria-pressed="true">${esc(t.nev)} <span class="chip-count">${darab(t.id)}${s && s.ossz ? ` · ${szazalek(s.ok, s.ossz)}%` : ''}</span></button>`;
-              }).join('')}
+            <input class="gy-range" id="dbCsuszka" type="range" min="1" max="1" step="1" value="1" aria-labelledby="vzSzamCim">
+            <div class="gy-presets">
+              ${TEMA_DB.map((n) => `<button class="gy-preset" type="button" data-n="${n}" aria-pressed="false">${n}</button>`).join('')}
+              <button class="gy-preset" type="button" data-n="mind" aria-pressed="false"></button>
             </div>
-          </div>`).join('')}
-        ${vanTipus ? `
-          <div class="setup-group">
-            <p class="label">Feladattípus</p>
-            <div class="chip-row" id="tipusok">
-              ${Object.keys(TIPUS_NEV).filter((t) => tipusDb[t]).map((t) => `<button class="chip" type="button" data-tipus="${t}" aria-pressed="true">${TIPUS_NEV[t]} <span class="chip-count">${tipusDb[t]}</span></button>`).join('')}
-              ${angolDb ? `<button class="chip" type="button" id="angol" aria-pressed="false">Csak szakmai angol <span class="chip-count">${angolDb}</span></button>` : ''}
+          </section>
+
+          <section class="panel gy-extras" aria-labelledby="vzKerdesCim">
+            <h2 class="gy-sec-title" id="vzKerdesCim">Milyen feladatok?</h2>
+            <div id="kapcsolok">
+              ${vanTipus ? tipusIdk.map((t) => kapcsolo(`tipus-${t}`, TIPUS_NEV[t], {
+                val: 'Egy vagy több helyes válasz',
+                par: 'Minden sorhoz a párja a listából',
+                kieg: 'A választ be kell írni'
+              }[t], tipusok.has(t))).join('') : ''}
+              ${angolDb ? kapcsolo('angol', 'Csak szakmai angol', `${angolDb} angol nyelvű feladat`, csakAngol) : ''}
+              ${korabbiDb ? kapcsolo('korabbi', 'Csak korábbi versenyek', `A ${SZ.korabbi.evek[0].ev}–${SZ.korabbi.evek.at(-1).ev}-os feladatsorok ${korabbiDb} kérdése`, csakKorabbi) : ''}
+              ${GENERATOROK.length ? kapcsolo('szamolos', 'Számolós feladatok', 'Mindig új számokkal, levezetéssel', szamolos) : ''}
             </div>
-          </div>` : ''}
-        <div class="setup-group">
-          <p class="label">Hány kérdés?</p>
-          <div class="chip-row" id="db">
-            ${[10, 20, 40, 'mind'].map((n) => `<button class="chip" type="button" data-db="${n}" aria-pressed="${n === db}">${n === 'mind' ? 'Mind' : n}</button>`).join('')}
-            <button class="chip" type="button" id="szamolos" aria-pressed="true">Számolós feladatokkal</button>
+            <p class="gy-note" id="kapcsNote" hidden></p>
+          </section>
+
+          <div class="panel gy-launch">
+            <div class="gy-summary">
+              <p class="gy-summary-main"><b id="sumN">0</b> kérdés</p>
+              <p class="gy-summary-sub" id="sumSub"></p>
+            </div>
+            <button id="indit" class="btn btn-primary gy-start" type="button">Indítás ${gyIkon('tovabb')}</button>
+            <p class="gy-hint" id="inditHint" hidden></p>
           </div>
         </div>
-        <div class="btn-row"><button class="btn btn-primary" type="button" id="indit">Indítás</button></div>
       </div>
     </div>`);
 
-  const inditGomb = main.querySelector('#indit');
-  const frissit = () => { inditGomb.disabled = !temak.size || !tipusok.size; };
-  bindChips(main.querySelector('.setup'), '.chip[data-id]', temak, frissit);
+  const $ = (sel) => main.querySelector(sel);
+  const csuszka = $('#dbCsuszka');
 
-  main.querySelector('.setup').addEventListener('click', (e) => {
-    const nincs = main.querySelector('.vz-nincs');
-    if (nincs && !e.target.closest('#indit')) nincs.remove();
-    const tipusGomb = e.target.closest('[data-tipus]');
-    if (tipusGomb) {
-      const t = tipusGomb.dataset.tipus;
-      if (tipusok.has(t)) tipusok.delete(t); else tipusok.add(t);
-      tipusGomb.setAttribute('aria-pressed', tipusok.has(t));
-      frissit();
+  function frissit() {
+    const sz = szuro();
+    const temaDarab = Object.fromEntries(idk.map((id) => [id, temaDb(id, sz)]));
+    const max = [...temak].reduce((n, id) => n + temaDarab[id], 0);
+    db = max ? (mind ? max : Math.min(want, max)) : 0;
+
+    main.querySelectorAll('.gy-topic').forEach((b) => b.setAttribute('aria-checked', String(temak.has(b.dataset.id))));
+    main.querySelectorAll('[data-db]').forEach((x) => { x.textContent = String(temaDarab[x.dataset.db]); });
+    RESZEK.forEach((r) => {
+      const sajat = TEMAK.filter((t) => t.resz === r.id);
+      const jelolt = sajat.filter((t) => temak.has(t.id));
+      $(`[data-resz="${r.id}"]`).setAttribute('aria-checked', !jelolt.length ? 'false' : jelolt.length === sajat.length ? 'true' : 'mixed');
+      $(`[data-resz-meta="${r.id}"]`).textContent = `${jelolt.length}/${sajat.length} téma · ${osszeg(jelolt.map((t) => temaDarab[t.id]))} feladat`;
+    });
+    $('#temaSum').textContent = `${temak.size}/${TEMAK.length}`;
+    $('#mindTema').textContent = temak.size === TEMAK.length ? 'Egyik sem' : 'Mind';
+
+    csuszka.max = String(Math.max(1, max));
+    csuszka.value = String(Math.max(1, db));
+    csuszka.disabled = !max;
+    csuszka.style.setProperty('--p', `${max > 1 ? ((db - 1) / (max - 1)) * 100 : 100}%`);
+    $('#dbKi').textContent = String(db);
+    $('[data-step="-1"]').disabled = db <= 1;
+    $('[data-step="1"]').disabled = db >= max;
+    main.querySelectorAll('.gy-preset').forEach((b) => {
+      if (b.dataset.n === 'mind') {
+        b.textContent = `Mind · ${max}`;
+        b.disabled = !max;
+        b.setAttribute('aria-pressed', String(mind && max > 0));
+      } else {
+        const n = Number(b.dataset.n);
+        b.disabled = n > max;
+        b.setAttribute('aria-pressed', String(!mind && want === n && n <= max));
+      }
+    });
+
+    main.querySelectorAll('[data-kapcs]').forEach((k) => {
+      const id = k.dataset.kapcs;
+      const be = id === 'angol' ? csakAngol : id === 'korabbi' ? csakKorabbi : id === 'szamolos' ? szamolos : tipusok.has(id.slice(6));
+      if (id === 'szamolos') k.disabled = !szamolhatSzuro(true, sz);
+      k.setAttribute('aria-checked', String(be && !k.disabled));
+    });
+    const szamKapcs = $('[data-kapcs="szamolos"]');
+    $('#kapcsNote').hidden = !(szamKapcs && szamKapcs.disabled);
+    $('#kapcsNote').textContent = 'Számolós feladat csak feleletválasztásként, nem angol és nem korábbi versenyes körben jön.';
+
+    $('#sumN').textContent = String(db);
+    $('#sumSub').textContent = !temak.size ? 'Nincs kijelölt téma'
+      : `${temak.size} témából · kb. ${Math.max(1, Math.round(db * 0.75))} perc`;
+    $('#indit').disabled = !db;
+    const hint = !temak.size ? 'Válassz legalább egy témát.'
+      : vanTipus && !tipusok.size ? 'Kapcsolj be legalább egy feladattípust.'
+      : !max ? 'Ehhez a szűréshez nincs feladat a kijelölt témákban.' : '';
+    $('#inditHint').textContent = hint;
+    $('#inditHint').hidden = !hint;
+  }
+
+  main.querySelector('.gy-setup').addEventListener('click', (e) => {
+    const tema = e.target.closest('.gy-topic');
+    const resz = e.target.closest('[data-resz]');
+    const preset = e.target.closest('.gy-preset');
+    const lepes = e.target.closest('.gy-step');
+    const kapcs = e.target.closest('[data-kapcs]');
+
+    if (tema) {
+      const id = tema.dataset.id;
+      if (temak.has(id)) temak.delete(id); else temak.add(id);
+    } else if (resz) {
+      const sajat = TEMAK.filter((t) => t.resz === resz.dataset.resz);
+      const mindJelolt = sajat.every((t) => temak.has(t.id));
+      sajat.forEach((t) => (mindJelolt ? temak.delete(t.id) : temak.add(t.id)));
+    } else if (e.target.closest('#mindTema')) {
+      if (temak.size === TEMAK.length) temak.clear(); else idk.forEach((id) => temak.add(id));
+    } else if (preset && !preset.disabled) {
+      if (preset.dataset.n === 'mind') mind = true;
+      else { want = Number(preset.dataset.n); mind = false; }
+    } else if (lepes && !lepes.disabled) {
+      want = Math.max(1, db + Number(lepes.dataset.step));
+      mind = false;
+    } else if (kapcs && !kapcs.disabled) {
+      const id = kapcs.dataset.kapcs;
+      if (id === 'angol') csakAngol = !csakAngol;
+      else if (id === 'korabbi') csakKorabbi = !csakKorabbi;
+      else if (id === 'szamolos') szamolos = !szamolos;
+      else {
+        const t = id.slice(6);
+        if (tipusok.has(t)) tipusok.delete(t); else tipusok.add(t);
+      }
+    } else if (e.target.closest('#indit')) {
+      if (!db) return;
+      const osszes = store.get(TEMA_BEALLITAS_KEY, {}) || {};
+      osszes[SZ.id] = {
+        temak: temak.size === TEMAK.length ? 'mind' : [...temak], n: want, mind,
+        tipusok: [...tipusok], angol: csakAngol, szamolos, korabbi: csakKorabbi
+      };
+      store.set(TEMA_BEALLITAS_KEY, osszes);
+      const cim = csakAngol ? 'Szakmai angol' : csakKorabbi ? 'Korábbi versenyek' : 'Témagyakorlás';
+      temaKor(new Set(temak), { db: mind ? 'mind' : db, szamolos, szuro: szuro(), cim });
       return;
-    }
-    if (e.target.closest('#angol')) {
-      csakAngol = !csakAngol;
-      main.querySelector('#angol').setAttribute('aria-pressed', csakAngol);
-      return;
-    }
-    const reszGomb = e.target.closest('[data-resz]');
-    if (reszGomb) {
-      const ids = TEMAK.filter((t) => t.resz === reszGomb.dataset.resz).map((t) => t.id);
-      const mind = ids.every((id) => temak.has(id));
-      ids.forEach((id) => {
-        if (mind) temak.delete(id); else temak.add(id);
-        main.querySelector(`.chip[data-id="${id}"]`).setAttribute('aria-pressed', !mind);
-      });
-      frissit();
-      return;
-    }
-    const dbGomb = e.target.closest('[data-db]');
-    if (dbGomb) {
-      db = dbGomb.dataset.db === 'mind' ? 'mind' : Number(dbGomb.dataset.db);
-      main.querySelectorAll('[data-db]').forEach((c) => c.setAttribute('aria-pressed', c === dbGomb));
-    }
+    } else return;
+    frissit();
   });
-  main.querySelector('#szamolos').addEventListener('click', (e) => {
-    szamolos = !szamolos;
-    e.currentTarget.setAttribute('aria-pressed', szamolos);
+
+  csuszka.addEventListener('input', () => {
+    want = Number(csuszka.value);
+    mind = false;
+    frissit();
   });
-  inditGomb.addEventListener('click', () => {
-    const szuro = vanTipus ? { tipusok: new Set(tipusok), angol: csakAngol } : SZURO_NELKUL;
-    if (temaKor(temak, { db, szamolos, szuro, cim: csakAngol ? 'Szakmai angol' : 'Témagyakorlás' })) return;
-    if (!main.querySelector('.vz-nincs')) {
-      inditGomb.insertAdjacentHTML('afterend', '<span class="section-note vz-nincs" role="status">Ehhez a szűréshez nincs kérdés a kijelölt témákban.</span>');
-    }
-  });
+
+  frissit();
 }
 
 function viewSzamolasBeallitas() {
