@@ -17,16 +17,6 @@ const Hub = (() => {
   const root = document.documentElement.dataset.root || '.';
   const page = document.documentElement.dataset.page || '';
 
-  /** A felhasználói fiók adatbázisa.
-   *  A kulcs a Supabase NYILVÁNOS (publishable / anon) kulcsa: böngészőbe szánt,
-   *  nem titok – a védelmet a supabase/schema.sql szabályai adják.
-   *  A titkos (secret / service_role) kulcs SOHA nem kerülhet ide.
-   *  Üres kulcsnál a belépés nem jelenik meg. */
-  const config = {
-    url: 'https://yrqpwajcsasxkiqlkrnl.supabase.co',
-    key: 'sb_publishable_gOeYEDcClEhqLaPyT8weUw_9e2kZhlO'
-  };
-
   /** Új modul felvétele: ide egy sor, és a fejlécben minden lapon megjelenik. */
   const MENU = [
     { id: 'kezdolap',   label: 'Kezdőlap',   href: `${root}/` },
@@ -49,7 +39,6 @@ const Hub = (() => {
     jegyzetek:  '<path d="M6 3.5h9l4 4V20.5H6z"/><path d="M14.5 3.5V8H19M9 12h7M9 15.5h7"/>',
     gyakorlo:   '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>',
     statisztika: '<path d="M4 19.5h16"/><path d="M7 16.5v-5M12 16.5v-10M17 16.5v-7"/>',
-    fiok:       '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1-3.4 3.7-5.3 7-5.3s6 1.9 7 5.3"/>',
     tema:       '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
     letoltes:   '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
     nyil:       '<path d="m9.5 6 6 6-6 6"/>',
@@ -72,13 +61,11 @@ const Hub = (() => {
     { id: 'kezdolap', label: 'Kezdőlap', oldalak: ['kezdolap'] },
     { id: 'tanulas',  label: 'Tanulás',  oldalak: ['parancstar', 'linux', 'jegyzetek', 'gyakorlo', 'statisztika'], panel: ['parancstar', 'linux', 'jegyzetek', 'gyakorlo', 'statisztika'] },
     { id: 'verseny',  label: 'Verseny',  oldalak: ['verseny'] },
-    { id: 'tobb',     label: 'Több',     oldalak: ['belepes'], panel: [] }
+    { id: 'tobb',     label: 'Több',     oldalak: [], panel: [] }
   ];
 
   const menuHtml = () => MENU
     .map((m) => `<a href="${m.href}"${m.id === page ? ' aria-current="page"' : ''}>${m.label}</a>`).join('');
-
-  const FIOK_KEY = 'hub-fiok';               // { nev, szerep } – csak a fejléc kiírásához
 
   const THEME_KEY = 'pt-cheatsheet-theme';   // a parancstárral közös kulcs
 
@@ -110,34 +97,6 @@ const Hub = (() => {
     if (persist) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* nem kritikus */ } }
   }
 
-  /** „Kovács Anna” → „Anna” (a magyar névsorrendben a keresztnév a végén van) */
-  const keresztnev = (nev) => String(nev || '').trim().split(/\s+/).pop();
-  const monogram = (nev) => String(nev || '').trim().split(/\s+/).slice(0, 2).map((r) => r.charAt(0)).join('').toUpperCase();
-
-  /** A fejléc jobb szélén: „Belépés” vagy a belépett tag monogramja és keresztneve */
-  function showFiok(hint) {
-    const link = document.getElementById('fiokLink');
-    const bent = Boolean(hint && hint.nev);
-    if (link) {
-      link.innerHTML = bent
-        ? `<span class="hub-avatar" aria-hidden="true">${esc(monogram(hint.nev))}</span><span class="hub-fiok-nev">${esc(keresztnev(hint.nev))}</span>`
-        : '<span class="hub-fiok-nev">Belépés</span>';
-      link.toggleAttribute('data-bent', bent);
-      link.title = bent ? `${hint.nev} – fiók` : 'Belépés vagy regisztráció';
-    }
-    const sor = document.getElementById('botFiok');
-    if (sor) {
-      sor.querySelector('b').textContent = bent ? hint.nev : 'Belépés';
-      sor.querySelector('small').textContent = bent ? 'Fiók és profil' : 'Regisztráció vagy belépés';
-    }
-  }
-
-  /** A fiok.js hívja belépés, kilépés és profilbetöltés után */
-  function setFiokHint(hint) {
-    store.set(FIOK_KEY, hint);
-    showFiok(hint);
-  }
-
   function renderHeader() {
     const host = document.getElementById('hubbar');
     if (!host) return;
@@ -152,7 +111,6 @@ const Hub = (() => {
         </a>
         <nav class="hub-nav" aria-label="Fő menü">${menuHtml()}</nav>
         <div class="hub-actions">
-          ${config.key ? `<a id="fiokLink" class="hub-fiok" href="${root}/belepes/"${page === 'belepes' ? ' aria-current="page"' : ''}></a>` : ''}
           <button id="themeToggle" class="icon-btn" type="button">
             <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
             <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
@@ -162,7 +120,6 @@ const Hub = (() => {
 
     const current = host.querySelector('.hub-nav [aria-current]');
     if (current) current.scrollIntoView({ block: 'nearest', inline: 'center' });   // keskeny kijelzőn a menü görgethető
-    showFiok(store.get(FIOK_KEY, null));
     applyTheme(document.documentElement.getAttribute('data-theme') || 'dark', false);
     document.getElementById('themeToggle').addEventListener('click', () => {
       const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -186,10 +143,6 @@ const Hub = (() => {
 
   function panelHtml(e) {
     const extra = e.id !== 'tobb' ? '' : `
-      ${config.key ? `<li><a class="sheet-item" id="botFiok" href="${root}/belepes/" style="--tone: var(--accent)"${page === 'belepes' ? ' aria-current="page"' : ''}>
-        <span class="sheet-icon">${ikon('fiok', 'bn-icon')}</span>
-        <span class="sheet-text"><b>Belépés</b><small>Regisztráció vagy belépés</small></span>
-        ${ikon('nyil', 'bn-icon sheet-chevron')}</a></li>` : ''}
       <li><button class="sheet-item" type="button" data-tema style="--tone: var(--cat-iot)">
         <span class="sheet-icon">${ikon('tema', 'bn-icon')}</span>
         <span class="sheet-text"><b>Téma váltása</b><small>Világos vagy sötét megjelenés</small></span></button></li>
@@ -345,7 +298,11 @@ const Hub = (() => {
 
   renderHeader();
   renderBotnav();
-  showFiok(store.get(FIOK_KEY, null));        // a fejléc és az alsó sáv „Több” paneljének fiók-sora
 
-  return { root, page, config, esc, rich, store, shuffle, dayKey, setFiokHint, ikon, keresztnev, LEIRAS };
+  /* A megszűnt belépés maradékai (név, csoport, munkamenet) ne maradjanak az eszközön */
+  try {
+    ['hub-fiok', 'hub-csoport', 'sb-yrqpwajcsasxkiqlkrnl-auth-token'].forEach((k) => localStorage.removeItem(k));
+  } catch (e) { /* tárhely nem elérhető – nincs mit törölni */ }
+
+  return { root, page, esc, rich, store, shuffle, dayKey, ikon, LEIRAS };
 })();

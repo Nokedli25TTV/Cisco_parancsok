@@ -37,12 +37,10 @@
   /* A tartalom alja ne csússzon a sáv alá */
   html.has-botnav body { padding-bottom: var(--bn-space); }
 
-  /* A fejlécben csak a márka és a fiók/téma marad, a menü lent van */
+  /* A fejlécben csak a márka és a témaváltó marad, a menü lent van */
   .hub-nav { display: none !important; }
   .hub-actions { margin-left: auto; }
   .hubbar-inner { padding-bottom: 10px; }
-  .hub-fiok[data-bent] { padding: 3px; }
-  .hub-fiok[data-bent] .hub-fiok-nev { display: none; }
 
   /* A parancstár „Másolva” üzenete a sáv fölött jelenjen meg */
   html.has-botnav .toast { bottom: calc(var(--bn-space) + 4px); }
