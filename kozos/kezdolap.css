@@ -3,7 +3,7 @@
    A hub.css alapjaira épül, csak a kezdőlap saját elemei vannak itt.
    1. Felső sor: köszöntés és állapot, kiemelt versenyfelkészítő
    2. Modulkártyák
-   3. Gyors gyakorlás, osztály
+   3. Gyors gyakorlás
    4. Belépő animáció
    5. Reszponzív
    ========================================================================= */
@@ -56,30 +56,6 @@
   text-wrap: balance;
 }
 .db-sub { max-width: 62ch; color: var(--fg-muted); font-size: 15.5px; }
-
-/* Állapot-címkék: most melyik óra van, legközelebbi visszaszámláló */
-.db-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
-.db-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  padding: 6px 13px 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: color-mix(in oklch, var(--fg) 4%, transparent);
-  color: var(--fg-muted);
-  font-size: 13.5px;
-  line-height: 1.35;
-  text-decoration: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-a.db-chip:hover { border-color: var(--border-strong); background: color-mix(in oklch, var(--fg) 7%, transparent); }
-.db-chip b { color: var(--fg); font-weight: 600; }
-.db-chip .hub-icon { width: 16px; height: 16px; color: var(--tone, var(--accent)); }
-.db-chip[data-soon] { border-color: color-mix(in oklch, var(--t-bad) 50%, var(--border)); }
-.db-chip[data-soon] .hub-icon { color: var(--t-bad); }
-.db-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Valódi eredmények – csak ami ezen az eszközön tényleg megvan */
 .db-stats {
@@ -232,7 +208,7 @@ a.db-chip:hover { border-color: var(--border-strong); background: color-mix(in o
 }
 .db-mod:active { transform: scale(0.985); transition-duration: 90ms; }
 
-/* ---------- 3. Gyors gyakorlás, osztály ---------- */
+/* ---------- 3. Gyors gyakorlás ---------- */
 .db-quick {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -241,7 +217,6 @@ a.db-chip:hover { border-color: var(--border-strong); background: color-mix(in o
   padding: 0;
   list-style: none;
 }
-.db-class { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .db-row {
   position: relative;
@@ -310,7 +285,7 @@ a.db-chip:hover { border-color: var(--border-strong); background: color-mix(in o
 /* ---------- 5. Reszponzív ---------- */
 /* Kisebb laptop: a gyors gyakorlás csempéi álló elrendezésűek */
 @media (max-width: 1240px) {
-  .db-quick:not(.db-class) .db-row { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .db-quick .db-row { flex-direction: column; align-items: flex-start; gap: 10px; }
 }
 
 @media (max-width: 1100px) {
@@ -345,17 +320,15 @@ a.db-chip:hover { border-color: var(--border-strong); background: color-mix(in o
   .db-quick { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
   .db-quick > li { grid-column: span 2; }
   .db-quick > li:nth-child(n+4) { grid-column: span 3; }
-  .db-class { grid-template-columns: minmax(0, 1fr); }
-  .db-class > li, .db-class > li:nth-child(n+4) { grid-column: auto; }
   .db-row { padding: 11px 12px; }
-  .db-quick:not(.db-class) .db-row { gap: 8px; }
-  .db-quick:not(.db-class) .db-row-icon { width: 34px; height: 34px; border-radius: 10px; }
-  .db-quick:not(.db-class) .db-row-text b { font-size: 14px; }
+  .db-quick .db-row { gap: 8px; }
+  .db-quick .db-row-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .db-quick .db-row-text b { font-size: 14px; }
   .db-zip { margin-top: 24px; }
 }
 
 @media (max-width: 520px) {
-  .db-quick:not(.db-class) .db-row-text small { display: none; }
+  .db-quick .db-row-text small { display: none; }
 }
 
 @media (max-width: 400px) {

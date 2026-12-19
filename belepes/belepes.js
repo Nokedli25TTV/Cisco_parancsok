@@ -3,7 +3,7 @@
 /* =========================================================================
  * Fiók – belepes.js
  * Kilépve: belépés és regisztráció (e-mail + jelszó).
- * Belépve: saját adatok, kilépés; adminnak tagkezelés és induló adatok.
+ * Belépve: saját adatok, kilépés; adminnak tagkezelés.
  * ========================================================================= */
 
 const { esc } = Hub;
@@ -21,8 +21,8 @@ function viewAuth(mode, message) {
     <div class="page-head">
       <h1 class="page-title">${reg ? 'Regisztráció' : 'Belépés'}</h1>
       <p class="page-sub">${reg
-        ? 'Regisztráció után egy adminnak jóvá kell hagynia – addig a naptár és az órarend nem látszik.'
-        : 'A naptár, az órarend és a hirdetések csak az osztály tagjainak látszanak.'}</p>
+        ? 'A tanuláshoz nem kell fiók: az oldal minden része belépés nélkül is használható.'
+        : 'A tanuláshoz nem kell belépned: az eredményeid ezen az eszközön vannak elmentve.'}</p>
     </div>
     <div class="tabs" role="group" aria-label="Belépés vagy regisztráció">
       <button class="tab" type="button" data-mode="login" aria-pressed="${!reg}">Belépés</button>
@@ -31,15 +31,8 @@ function viewAuth(mode, message) {
     <form id="authForm" class="panel form" novalidate>
       ${reg ? `
         <div>
-          <label class="label" for="fNev">Neved (ahogy az osztály ismer)</label>
+          <label class="label" for="fNev">Neved</label>
           <input id="fNev" class="field" type="text" autocomplete="name" minlength="2" maxlength="40" required>
-        </div>
-        <div>
-          <span class="label">Csoport</span>
-          <div class="chip-row" id="fCsoport">
-            <button class="chip" type="button" data-cs="A" aria-pressed="false">A csoport</button>
-            <button class="chip" type="button" data-cs="B" aria-pressed="false">B csoport</button>
-          </div>
         </div>` : ''}
       <div>
         <label class="label" for="fEmail">E-mail-cím</label>
@@ -58,17 +51,7 @@ function viewAuth(mode, message) {
         : 'Még nincs fiókod? <button class="link-btn" type="button" data-mode="reg">Regisztrálj itt</button>. Elfelejtett jelszónál szólj az adminnak.'}</p>
     </form>`;
 
-  let csoport = null;
   const form = main.querySelector('#authForm');
-
-  if (reg) {
-    form.querySelector('#fCsoport').addEventListener('click', (e) => {
-      const chip = e.target.closest('.chip');
-      if (!chip) return;
-      csoport = chip.dataset.cs;
-      form.querySelectorAll('#fCsoport .chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-    });
-  }
 
   main.querySelectorAll('[data-mode]').forEach((btn) => {
     btn.addEventListener('click', () => { if (btn.dataset.mode !== mode) viewAuth(btn.dataset.mode); });
@@ -84,14 +67,13 @@ function viewAuth(mode, message) {
     if (reg && nev.length < 2) { msg.innerHTML = note('Írd be a neved.'); return; }
     if (!email) { msg.innerHTML = note('Írd be az e-mail-címed.'); return; }
     if (password.length < 8) { msg.innerHTML = note('A jelszó legalább 8 karakter legyen.'); return; }
-    if (reg && !csoport) { msg.innerHTML = note('Válaszd ki, melyik csoportban vagy.'); return; }
 
     const btn = form.querySelector('#authBtn');
     btn.disabled = true;
     msg.innerHTML = '';
 
     const { data, error } = reg
-      ? await db.auth.signUp({ email, password, options: { data: { nev, csoport } } })
+      ? await db.auth.signUp({ email, password, options: { data: { nev } } })
       : await db.auth.signInWithPassword({ email, password });
 
     if (error) {
@@ -122,7 +104,7 @@ function viewAccount() {
       <h1 class="page-title">Szia, ${esc(p.nev.split(' ').pop())}!</h1>
       <p class="page-sub">${varakozik
         ? 'A regisztrációd megvan, de egy adminnak még jóvá kell hagynia. Szólj neki, utána frissítsd az oldalt.'
-        : 'Be vagy lépve. A naptárat, az órarendet és a hirdetéseket a menüből éred el.'}</p>
+        : 'Be vagy lépve. Az eredményeid továbbra is ezen az eszközön vannak elmentve.'}</p>
     </div>
 
     <form id="profForm" class="panel form">
@@ -133,13 +115,6 @@ function viewAccount() {
       <div>
         <label class="label" for="pNev">Név</label>
         <input id="pNev" class="field" type="text" minlength="2" maxlength="40" value="${esc(p.nev)}" required>
-      </div>
-      <div>
-        <span class="label">Csoport (az órarend eszerint mutatja az óráidat)</span>
-        <div class="chip-row" id="pCsoport">
-          <button class="chip" type="button" data-cs="A" aria-pressed="${p.csoport === 'A'}">A csoport</button>
-          <button class="chip" type="button" data-cs="B" aria-pressed="${p.csoport === 'B'}">B csoport</button>
-        </div>
       </div>
       <div id="profMsg"></div>
       <div class="btn-row">
@@ -155,36 +130,18 @@ function viewAccount() {
           <span id="tagokNote" class="section-note"></span>
         </div>
         <div id="tagok" class="panel members"><p class="muted">Betöltés…</p></div>
-      </section>
-
-      <section class="section" aria-labelledby="impCim">
-        <div class="section-head"><h2 id="impCim" class="section-title">Induló adatok betöltése</h2></div>
-        <div class="panel form">
-          <p class="muted">Válaszd ki a gépedről a <code>Suli/indulo-adatok.json</code> fájlt: az órarend és a benne lévő határidők bekerülnek az adatbázisba. A meglévő órarendet lecseréli; a már felvett határidőket nem duplázza.</p>
-          <div><input id="impFile" class="field file" type="file" accept=".json,application/json"></div>
-          <div id="impMsg"></div>
-        </div>
       </section>` : ''}`;
 
-  let csoport = p.csoport;
   const form = main.querySelector('#profForm');
-
-  form.querySelector('#pCsoport').addEventListener('click', (e) => {
-    const chip = e.target.closest('.chip');
-    if (!chip) return;
-    csoport = chip.dataset.cs;
-    form.querySelectorAll('#pCsoport .chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = form.querySelector('#profMsg');
     const nev = form.querySelector('#pNev').value.trim();
     if (nev.length < 2) { msg.innerHTML = note('A név legalább 2 karakter legyen.'); return; }
-    const { error } = await db.from('profilok').update({ nev, csoport }).eq('id', Fiok.user.id);
+    const { error } = await db.from('profilok').update({ nev }).eq('id', Fiok.user.id);
     if (error) { msg.innerHTML = note(Fiok.hiba(error)); return; }
     await Fiok.betolt();
-    Hub.store.set('hub-csoport', csoport);
     msg.innerHTML = note('Elmentve.', 'ok');
   });
 
@@ -194,10 +151,7 @@ function viewAccount() {
     viewAuth('login');
   });
 
-  if (Fiok.admin()) {
-    loadMembers();
-    main.querySelector('#impFile').addEventListener('change', importSeed);
-  }
+  if (Fiok.admin()) loadMembers();
 }
 
 /* =========================================================================
@@ -220,7 +174,6 @@ async function loadMembers() {
       <div class="member" data-id="${esc(m.id)}" data-nev="${esc(m.nev)}">
         <div class="member-name">
           <strong>${esc(m.nev)}</strong>${me ? ' <span class="faint">(te)</span>' : ''}
-          <span class="faint">${m.csoport ? `${esc(m.csoport)} csoport` : 'nincs csoport'}</span>
         </div>
         ${me ? `<span class="badge">${esc(Fiok.SZEREPEK[m.szerep])}</span>` : `
           <div class="member-actions">
@@ -257,89 +210,6 @@ main.addEventListener('change', (e) => {
   const row = e.target.closest('.member');
   if (row && e.target.tagName === 'SELECT') setRole(row.dataset.id, e.target.value);
 });
-
-/* =========================================================================
- * ADMIN: induló adatok (Suli/indulo-adatok.json)
- * ========================================================================= */
-const NAPOK = { hetfo: 1, kedd: 2, szerda: 3, csutortok: 4, pentek: 5 };
-
-async function importSeed(e) {
-  const msg = main.querySelector('#impMsg');
-  const file = e.target.files[0];
-  if (!file) return;
-
-  let seed;
-  try {
-    seed = JSON.parse(await file.text());
-  } catch (err) {
-    msg.innerHTML = note('Ez nem érvényes JSON fájl.');
-    return;
-  }
-
-  const targyak = seed.targyak || {};
-  const orak = [];
-  Object.entries(seed.orarend || {}).forEach(([nap, sorok]) => {
-    if (!NAPOK[nap] || !Array.isArray(sorok)) return;
-    sorok.forEach(([tol, ig, csoport, targy, terem, tanar]) => {
-      orak.push({
-        nap: NAPOK[nap], ora_tol: tol, ora_ig: ig, csoport,
-        targy: targyak[targy] || targy, terem: terem || null, tanar: tanar || null
-      });
-    });
-  });
-
-  const hataridok = (seed.hataridok || []).map((h) => {
-    const [datum, ido] = String(h.hatarido || '').split('T');
-    return {
-      cim: h.cim,
-      tipus: h.tipus || 'egyeb',
-      targy: h.targy || null,
-      datum,
-      ido: ido || null,
-      leiras: [h.leadando ? `Leadandó: ${h.leadando}` : '', h.pont ? `${h.pont} pont` : ''].filter(Boolean).join('\n') || null,
-      teendok: h.teendok || []
-    };
-  }).filter((h) => h.cim && /^\d{4}-\d{2}-\d{2}$/.test(h.datum));
-
-  if (!orak.length && !hataridok.length) {
-    msg.innerHTML = note('A fájlban nincs sem órarend, sem határidő.');
-    return;
-  }
-  if (!window.confirm(`Betöltés: ${orak.length} órarendi sor (a meglévő órarend helyére) és ${hataridok.length} határidő. Mehet?`)) {
-    e.target.value = '';
-    return;
-  }
-
-  const errors = [];
-  if (orak.length) {
-    const del = await db.from('orarend').delete().gte('id', 0);
-    if (del.error) errors.push(Fiok.hiba(del.error));
-    else {
-      const ins = await db.from('orarend').insert(orak);
-      if (ins.error) errors.push(Fiok.hiba(ins.error));
-    }
-  }
-
-  let ujHatarido = 0;
-  if (hataridok.length) {
-    const cur = await db.from('esemenyek').select('cim,datum');
-    if (cur.error) errors.push(Fiok.hiba(cur.error));
-    else {
-      const megvan = new Set(cur.data.map((x) => `${x.cim}|${x.datum}`));
-      const uj = hataridok.filter((h) => !megvan.has(`${h.cim}|${h.datum}`));
-      ujHatarido = uj.length;
-      if (uj.length) {
-        const ins = await db.from('esemenyek').insert(uj);
-        if (ins.error) errors.push(Fiok.hiba(ins.error));
-      }
-    }
-  }
-
-  e.target.value = '';
-  msg.innerHTML = errors.length
-    ? note(errors.join(' '))
-    : note(`Kész: ${orak.length} órarendi sor és ${ujHatarido} új határidő került be.`, 'ok');
-}
 
 /* =========================================================================
  * INDÍTÁS

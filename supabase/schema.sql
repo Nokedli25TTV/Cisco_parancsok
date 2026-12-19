@@ -11,6 +11,9 @@
 --   admin       ezen felül tagokat hagy jóvá, szerepet állít, tagot töröl
 -- Az ELSŐ regisztráló automatikusan admin lesz.
 --
+-- Az esemenyek, hirdetesek és orarend táblát a megszűnt Naptár, Osztály és
+-- Órarend oldal használta; az oldal már nem olvassa őket, az adat megmaradt.
+--
 -- A védelem nem azon múlik, hogy ez a fájl vagy a kulcs titkos-e, hanem a
 -- lenti RLS szabályokon: a böngészőből csak az érhető el, amit ezek engednek.
 -- =========================================================================

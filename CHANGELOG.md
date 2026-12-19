@@ -12,6 +12,12 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
 
 ## [Kiadatlan]
 
+### Eltávolítva
+- **Osztály, Naptár és Órarend:** a három oldal (`osztaly/`, `naptar/`, `orarend/`) megszűnt,
+  velük a menüpontjaik, a kezdőlap „Osztály” része, a csengetési rend és a visszaszámlálók
+  (`kozos/adatok.js`), az admin adatimportja és a csoportválasztás a fióknál. A telefonos
+  alsó sáv négy elemű: Kezdőlap, Tanulás, Verseny, Több. Az adatbázis tábláihoz nem nyúltunk.
+
 ### Új
 - **Témagyakorlás új beállítója** (Versenyfelkészítő, `#tema`): ugyanaz az elrendezés,
   mint a Gyakorló kvízénél. Témák részenként jelölőnégyzettel (a rész fejléce az egész

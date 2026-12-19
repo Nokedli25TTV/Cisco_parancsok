@@ -41,9 +41,6 @@
         <h1 id="dbKoszon" class="db-title">Szia!</h1>
         <p id="dbAllapot" class="db-sub">Válassz modult lent, vagy kezdd egy gyors gyakorlással.</p>
 
-        <!-- Most: óra vagy szünet a csengetési rend szerint, és a legközelebbi visszaszámláló -->
-        <ul id="dbChips" class="db-chips" hidden></ul>
-
         <!-- Csak valódi, ezen az eszközön mentett eredmény jelenik meg -->
         <dl id="dbStatok" class="db-stats" hidden></dl>
         <a id="dbStatLink" class="section-link db-stat-link" href="statisztika/" hidden>Részletes statisztika</a>
@@ -166,63 +163,40 @@
       </div>
     </section>
 
-    <!-- ===== Alsó sor: gyors gyakorlás + osztály ===== -->
-    <div class="db-bottom">
-      <section class="section db-section" aria-labelledby="gyorsTitle">
-        <div class="section-head">
-          <h2 id="gyorsTitle" class="section-title">Gyors gyakorlás</h2>
-          <a class="section-note db-more" href="gyakorlo/">Mind a gyakorlóban</a>
-        </div>
-        <ul class="db-quick" style="--d: 6">
-          <li><a class="db-row" href="gyakorlo/#kviz" style="--tone: var(--cat-switching)">
-            <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 9a3 3 0 1 1 4.6 2.5c-.9.6-1.8 1.3-1.8 2.5M12 17.5h.01"/><circle cx="12" cy="12" r="9"/></svg></span>
-            <span class="db-row-text"><b>Kvíz</b><small>Témakörönként</small></span>
-          </a></li>
-          <li><a class="db-row" href="gyakorlo/#parancs" style="--tone: var(--cat-services)">
-            <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/></svg></span>
-            <span class="db-row-text"><b>Terminál</b><small>IOS parancsok beírása</small></span>
-          </a></li>
-          <li><a class="db-row" href="gyakorlo/#alhalo" style="--tone: var(--cat-segedlet)">
-            <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="2.5"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="M12 8v4M5.5 16v-4h13v4"/></svg></span>
-            <span class="db-row-text"><b>Alhálózat</b><small>Címek és maszkok</small></span>
-          </a></li>
-          <li><a class="db-row" href="gyakorlo/#kartyak" style="--tone: var(--cat-wan)">
-            <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="14" height="12" rx="2"/><path d="M7 7V5.5A1.5 1.5 0 0 1 8.5 4h10A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H17.5"/></svg></span>
-            <span class="db-row-text"><b>Tanulókártyák</b><small id="kartyaMeta">Portok, fogalmak</small></span>
-          </a></li>
-          <li><a class="db-row" href="gyakorlo/#vizsga" style="--tone: var(--cat-security)">
-            <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></span>
-            <span class="db-row-text"><b>Próbavizsga</b><small id="vizsgaMeta">Vegyes kérdések időre</small></span>
-          </a></li>
-        </ul>
-      </section>
-
-      <section class="section db-section" aria-labelledby="classTitle">
-        <div class="section-head">
-          <h2 id="classTitle" class="section-title">Osztály</h2>
-        </div>
-        <ul class="db-quick db-class" style="--d: 7">
-          <li><a class="db-row" href="osztaly/" style="--tone: var(--cat-segedlet)">
-            <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.2 14.4c1.8.6 3 2.2 3.3 4.6"/></svg></span>
-            <span class="db-row-text"><b>Osztályoldal</b><small id="osztalyMeta">Csengetés, visszaszámlálók, hirdetések</small></span>
-          </a></li>
-          <li data-priv hidden><a class="db-row" href="naptar/" style="--tone: var(--cat-security)">
-            <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
-            <span class="db-row-text"><b>Naptár</b><small>Dolgozatok, beadandók, szünetek · belépéssel</small></span>
-          </a></li>
-          <li data-priv hidden><a class="db-row" href="orarend/" style="--tone: var(--cat-ipv6)">
-            <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M9 9.5v10M14.5 9.5v10"/></svg></span>
-            <span class="db-row-text"><b>Órarend</b><small>A és B csoport, teremmel · belépéssel</small></span>
-          </a></li>
-        </ul>
-      </section>
-    </div>
+    <!-- ===== Gyors gyakorlás ===== -->
+    <section class="section db-section" aria-labelledby="gyorsTitle">
+      <div class="section-head">
+        <h2 id="gyorsTitle" class="section-title">Gyors gyakorlás</h2>
+        <a class="section-note db-more" href="gyakorlo/">Mind a gyakorlóban</a>
+      </div>
+      <ul class="db-quick" style="--d: 6">
+        <li><a class="db-row" href="gyakorlo/#kviz" style="--tone: var(--cat-switching)">
+          <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 9a3 3 0 1 1 4.6 2.5c-.9.6-1.8 1.3-1.8 2.5M12 17.5h.01"/><circle cx="12" cy="12" r="9"/></svg></span>
+          <span class="db-row-text"><b>Kvíz</b><small>Témakörönként</small></span>
+        </a></li>
+        <li><a class="db-row" href="gyakorlo/#parancs" style="--tone: var(--cat-services)">
+          <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/></svg></span>
+          <span class="db-row-text"><b>Terminál</b><small>IOS parancsok beírása</small></span>
+        </a></li>
+        <li><a class="db-row" href="gyakorlo/#alhalo" style="--tone: var(--cat-segedlet)">
+          <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="2.5"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="M12 8v4M5.5 16v-4h13v4"/></svg></span>
+          <span class="db-row-text"><b>Alhálózat</b><small>Címek és maszkok</small></span>
+        </a></li>
+        <li><a class="db-row" href="gyakorlo/#kartyak" style="--tone: var(--cat-wan)">
+          <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="14" height="12" rx="2"/><path d="M7 7V5.5A1.5 1.5 0 0 1 8.5 4h10A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H17.5"/></svg></span>
+          <span class="db-row-text"><b>Tanulókártyák</b><small id="kartyaMeta">Portok, fogalmak</small></span>
+        </a></li>
+        <li><a class="db-row" href="gyakorlo/#vizsga" style="--tone: var(--cat-security)">
+          <span class="db-row-icon"><svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></span>
+          <span class="db-row-text"><b>Próbavizsga</b><small id="vizsgaMeta">Vegyes kérdések időre</small></span>
+        </a></li>
+      </ul>
+    </section>
 
     <p class="section-note db-zip">Net nélkül is kell? <a href="https://github.com/Nokedli25TTV/Cisco_parancsok/archive/refs/heads/main.zip">Töltsd le az egész oldalt ZIP-ben</a>, csomagold ki, és nyisd meg benne az <code>index.html</code> fájlt – a parancstárak, a jegyzetek, a gyakorló és a versenyfelkészítő szerver nélkül is működnek.</p>
   </main>
 
   <script src="kozos/hub.js"></script>
-  <script src="kozos/adatok.js"></script>
   <script src="kozos/kezdolap.js"></script>
 </body>
 </html>
