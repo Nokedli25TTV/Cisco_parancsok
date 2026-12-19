@@ -1,7 +1,7 @@
 # Cisco_parancsok – rendszerüzemeltetési és hálózati tanulóplatform
 
 Magyar nyelvű tanulóoldal Cisco-hálózatokhoz és Linux-szerverekhez. Az eredetileg egy osztálynak
-készült oldal (parancstár, jegyzetek, gyakorló, osztálynaptár) folyamatosan alakul át egy
+készült oldal folyamatosan alakul át egy
 nyolcmodulos tanulóplatformmá, amely a technikusi vizsga után is használható.
 Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit/README.md).
 
@@ -9,34 +9,30 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 
 | Modul | Hol | Mit tud |
 |---|---|---|
-| Kezdőlap | `index.html` | tanulási irányítópult: köszöntés, mai óra, legközelebbi visszaszámláló, a saját eredményeid, kiemelt versenyfelkészítő, modulok |
+| Kezdőlap | `index.html` | tanulási irányítópult: köszöntés, a saját eredményeid, kiemelt versenyfelkészítő, modulok |
 | Cisco parancstár | `parancstar/` | 75 kártya, keresés, magyarázatok, másolás, alhálózat-kalkulátor |
 | Linux parancstár | `linux/` | 60 kártya, jogosultság-jelzés, saját adatok behelyettesítése, chmod-kalkulátor |
 | Jegyzetek | `jegyzetek/` | tantárgyankénti vázlatok, a végükön kvíz az adott témából |
 | Gyakorló | `gyakorlo/` | kvíz és próbavizsga (szabadon választható témák és kérdésszám), IOS-terminál, alhálózat-számítás, tanulókártyák (Leitner) |
 | Versenyfelkészítő | `verseny/` | OSZTV írásbeli, két szakmához. **Rendszerüzemeltető** (alapértelmezett): 60 kérdés, 60 perc, 120 pont, négy részben (alapismeretek, hálózatok, Windows Server és Linux, felhő). **Infokommunikációs:** 4 × 20 kérdés, 4 × 30 perc. Mindkettőhöz témagyakorlás és végtelen számolós feladat. A rendszerüzemeltetőnél párosítás, kiegészítés és szakmai angol is, külön gyakorolhatóan, valamint a 2022–2026-os versenyek kérdései statisztikával (Korábbi versenyek). Ajánlott gyakorlás: hibalista, gyenge és még nem gyakorolt témák |
 | Statisztika | `statisztika/` | a Gyakorló és a Versenyfelkészítő eredményei egy helyen: napi aktivitás, sorozat, felkészültség-becslés a versenyre, próbaverseny- és próbavizsga-előzmények, témánkénti eredmény trenddel |
-| Osztály | `osztaly/` | most hányadik óra, csengetési rend, visszaszámlálók, belépve hirdetések és mai órák |
-| Naptár, Órarend | `naptar/`, `orarend/` | belépés és jóváhagyás után, élő frissítéssel |
-| Fiók | `belepes/` | regisztráció, belépés, profil; adminnak tagkezelés és adatimport |
+| Fiók | `belepes/` | regisztráció, belépés, profil; adminnak tagkezelés. A tanuláshoz nem kell |
 
 ## Használat
 
 * **Online:** az oldal a GitHub Pages-en fut, a `main` ágból.
 * **Net nélkül:** a `main` ág ZIP-je kicsomagolva, az `index.html` megnyitásával. A parancstárak, a
-  jegyzetek, a gyakorló, a versenyfelkészítő és az Osztály oldal szerver nélkül is működik; a
-  belépős részekhez internet kell.
+  jegyzetek, a gyakorló, a versenyfelkészítő és a statisztika szerver nélkül is működik; csak a
+  belépéshez kell internet.
 * **Helyben, fejlesztéshez:** a repó gyökerében `python3 -m http.server 8000`, majd
   `http://localhost:8000/`. Build lépés és telepítendő függőség nincs.
 
 ## Kezdőlap és navigáció
 
 * **Asztali gépen** a menü a fejlécben van, a kezdőlap irányítópult: köszöntés a mai dátummal,
-  a csengetési rend szerinti állapot („3. óra · még 12 perc”), a legközelebbi visszaszámláló,
-  a saját eredményeid, a kiemelt versenyfelkészítő, a négy tanulási modul, gyors gyakorlás és
-  az osztály-oldalak.
+  a saját eredményeid, a kiemelt versenyfelkészítő, a négy tanulási modul és gyors gyakorlás.
 * **Telefonon** (és fekvő telefonon) a menü egy lebegő alsó sávba kerül: Kezdőlap, Tanulás,
-  Verseny, Osztály, Több. A Tanulás és a Több alulról felnyíló panelt nyit. A sáv minden lapon
+  Verseny, Több. A Tanulás és a Több alulról felnyíló panelt nyit. A sáv minden lapon
   ott van, a parancstárakon is.
 * **Csak valódi adat:** a kezdőlap a böngészőben mentett eredményeket mutatja (gyakorló,
   tanulókártyák, versenyfelkészítő), és csak akkor, ha vannak. Kitalált statisztika nincs.
@@ -144,7 +140,6 @@ Minden adatfájl elején ott a formátum leírása.
 | Párosítás, kiegészítés és szakmai angol (rendszerüzemeltető) | `verseny/feladatok-rsz-tipusok.js` |
 | A korábbi versenyek kérdései saját szöveggel, előfordulással és fogalommal (rendszerüzemeltető) | `verseny/feladatok-korabbi.js` |
 | Számolós versenyfeladat (új számokkal minden alkalommal) | `verseny/generatorok.js` |
-| Csengetési rend, közös visszaszámlálók | `kozos/adatok.js` |
 
 A ` // ` magyarázattal ellátott parancssorokból a gyakorló automatikusan tanulókártyát készít.
 
@@ -157,13 +152,14 @@ A versenykérdések saját feladatok a verseny témaköreiből; hivatalos felada
 mert a repó nyilvános.
 
 **Figyelem:** a repó nyilvános. Név, órarend, dolgozatidőpont és más személyes adat nem kerülhet
-bele: ezek a belépés mögött, az adatbázisban vannak.
+bele.
 
-## Belépős részek (Supabase)
+## Fiók (Supabase)
 
 * Az adatbázis szerkezete és jogosultsági szabályai: `supabase/schema.sql`. Futtatás: Supabase ›
   SQL Editor › az egész fájl bemásolása › Run. **Többször is lefuttatható**, adatot nem töröl; a
-  séma változása után újra le kell futtatni.
+  séma változása után újra le kell futtatni. Az `esemenyek`, `hirdetesek` és `orarend` táblát a
+  megszűnt Osztály, Naptár és Órarend oldal használta; az oldal már nem olvassa őket.
 * A `kozos/hub.js`-ben lévő kulcs a Supabase **nyilvános** (publishable) kulcsa, a böngészőbe szánták.
   A védelmet az adatbázis sorszintű szabályai (RLS) adják. A titkos (`service_role`) kulcs soha nem
   kerülhet a repóba.

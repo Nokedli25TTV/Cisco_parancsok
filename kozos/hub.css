@@ -5,7 +5,6 @@
    2. Fejléc és navigáció
    3. Oldalváz, címek
    4. Kártyák, gombok, címkék, űrlapelemek
-   5. Kezdőlap
    6. Jegyzetek
    7. Gyakorló
    8. Reszponzív, nyomtatás
@@ -155,15 +154,6 @@ kbd {
 .hub-nav a[aria-current="page"] {
   color: var(--fg);
   background: color-mix(in oklch, var(--accent) 16%, transparent);
-}
-/* Elválasztó a Tanulás és az Osztály menücsoport között */
-.hub-nav-sep {
-  flex: none;
-  align-self: center;
-  width: 1px;
-  height: 18px;
-  margin: 0 6px;
-  background: var(--border-strong);
 }
 
 .hub-actions { display: flex; align-items: center; gap: 8px; }
@@ -432,89 +422,6 @@ kbd {
 .bad { color: var(--t-bad); }
 .muted { color: var(--fg-muted); }
 .faint { color: var(--fg-faint); }
-
-/* ---------- 5. Kezdőlap ---------- */
-.now {
-  display: grid;
-  gap: 14px;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-}
-
-.now-big {
-  margin-top: 4px;
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.now-sub { margin-top: 2px; color: var(--fg-muted); }
-.now .bar { margin-top: 14px; }
-
-.bells {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
-  gap: 4px 14px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--fg-muted);
-  font: 400 13px/1.7 var(--font-mono);
-}
-.bells b { display: inline-block; width: 3.2ch; color: var(--fg-faint); font-weight: 500; }
-.bells li[data-now] { color: var(--fg); }
-.bells li[data-now] b { color: var(--accent); }
-
-.countdowns {
-  display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-}
-
-.cd {
-  position: relative;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--card);
-  box-shadow: var(--shadow);
-}
-.cd-num {
-  font: 600 38px/1.05 var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.cd-unit { margin-left: 6px; color: var(--fg-muted); font: 500 14px var(--font-ui); letter-spacing: 0; }
-.cd-name { margin-top: 8px; font-weight: 600; overflow-wrap: anywhere; }
-.cd-date { color: var(--fg-faint); font-size: 13px; }
-.cd[data-soon] { border-color: color-mix(in oklch, var(--t-bad) 55%, var(--border)); }
-.cd[data-soon] .cd-num { color: var(--t-bad); }
-.cd-del {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--fg-faint);
-  cursor: pointer;
-}
-.cd-del:hover { color: var(--t-bad); background: var(--row-hover); }
-
-.cd-form {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: minmax(0, 1fr) 170px auto;
-  align-items: end;
-  margin-top: 14px;
-}
-
-.empty-note {
-  padding: 18px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-card);
-  color: var(--fg-muted);
-}
 
 /* ---------- 6. Jegyzetek ---------- */
 .notes-layout {
@@ -842,15 +749,7 @@ kbd {
 }
 .history li:last-child { border-bottom: 0; }
 
-/* ---------- 7b. Belépős részek: űrlapok, fiók, naptár, órarend, hirdetések ---------- */
-.head-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
+/* ---------- 7b. Fiók: belépés, profil, tagok ---------- */
 .gate { display: grid; gap: 10px; justify-items: start; max-width: 560px; }
 
 /* Belépés / Regisztráció váltó */
@@ -878,14 +777,9 @@ kbd {
 .tab[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
 .form { display: grid; gap: 16px; }
-.form-cols { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.form-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.form-cols .span-2 { grid-column: span 2; }
 .form-note { font-size: 14px; font-weight: 500; }
 .form-note:empty { display: none; }
 
-.field.area { min-height: 0; padding: 9px 12px; line-height: 1.5; resize: vertical; }
-.field.file { padding: 8px 12px; height: auto; }
 .field-small { width: auto; min-height: 32px; padding: 0 8px; font-size: 13.5px; border-radius: 8px; }
 select.field { appearance: auto; }
 
@@ -900,7 +794,6 @@ select.field { appearance: auto; }
   white-space: nowrap;
 }
 .badge[data-warn] { background: color-mix(in srgb, var(--t-str) 22%, transparent); }
-.badge[data-tone] { background: color-mix(in oklch, var(--tone) 20%, transparent); }
 
 .kv {
   display: grid;
@@ -924,18 +817,6 @@ select.field { appearance: auto; }
 .member-name .faint { font-size: 13px; }
 .member-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-.dialog {
-  width: min(600px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: 22px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-card);
-  background: var(--card);
-  color: var(--fg);
-  overflow-y: auto;
-}
-.dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
-
 .link-btn {
   padding: 0;
   border: 0;
@@ -945,93 +826,6 @@ select.field { appearance: auto; }
   text-decoration: underline;
   cursor: pointer;
 }
-
-.check { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-muted); font-size: 14px; }
-.check input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); }
-
-/* Naptár */
-.ev-list { margin-top: 18px; }
-.ev-month + .ev-month { margin-top: 26px; }
-.ev-month > .eyebrow { margin-bottom: 10px; }
-
-.ev {
-  display: grid;
-  grid-template-columns: 62px minmax(0, 1fr);
-  gap: 16px;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--tone);
-  border-radius: 4px var(--radius-card) var(--radius-card) 4px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-}
-.ev + .ev { margin-top: 10px; }
-
-.ev-date { display: grid; align-content: start; justify-items: center; color: var(--fg-muted); font-size: 13px; line-height: 1.3; }
-.ev-date b { color: var(--fg); font: 600 28px/1.1 var(--font-mono); }
-
-.ev-body { display: grid; gap: 8px; min-width: 0; }
-.ev-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--fg-muted); font-size: 13.5px; }
-.ev-when { margin-left: auto; font-weight: 600; white-space: nowrap; }
-.ev-title { font-size: 17.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.ev-desc { color: var(--fg-muted); white-space: pre-line; overflow-wrap: anywhere; }
-.ev-todo { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.ev-todo label { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; cursor: pointer; }
-.ev-todo input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
-.ev-todo input:checked + span { color: var(--fg-faint); text-decoration: line-through; }
-.ev-actions { margin-top: 2px; }
-
-/* Órarend */
-.week {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: start;
-}
-.week.week-empty { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
-.empty-note ul { margin: 8px 0 0; padding-left: 20px; }
-.empty-note li { margin-top: 4px; }
-.day { display: grid; gap: 8px; align-content: start; }
-.day-name { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 600; }
-.day[data-today] .day-name { border-bottom-color: var(--accent); }
-.day-empty { padding: 8px 0; font-size: 14px; }
-
-.lesson {
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: var(--card);
-}
-.lesson[data-now] { border-color: var(--accent); background: color-mix(in oklch, var(--accent) 12%, var(--card)); }
-.lesson-time { color: var(--fg-faint); font: 500 12px/1.5 var(--font-mono); }
-.lesson-name { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.lesson-meta { color: var(--fg-muted); font-size: 13px; }
-.lesson .btn { justify-self: start; margin-top: 6px; }
-
-/* Hirdetések a kezdőlapon */
-.notices { margin-bottom: 20px; }
-.notices > .eyebrow { margin-bottom: 8px; }
-.notice {
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--border-strong);
-  border-radius: 4px 11px 11px 4px;
-  background: var(--card);
-}
-.notice + .notice { margin-top: 8px; }
-.notice[data-pinned] { border-left-color: var(--t-str); }
-.notice-text { white-space: pre-line; overflow-wrap: anywhere; }
-.notice-meta { margin-top: 4px; color: var(--fg-faint); font-size: 13px; }
-.notice-form { display: grid; gap: 8px; margin-top: 12px; }
-.notice-form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-.notice-form-row .btn { margin-left: auto; }
-
-/* Kezdőlap: a belépett tag mai órái a csengetési rend helyén */
-.bells-own { grid-template-columns: minmax(0, 1fr); }
-.bells-own b { width: 4.2ch; }
-.bells-own span { color: var(--fg); font-family: var(--font-ui); font-size: 14px; }
 
 /* ---------- 8. Reszponzív, nyomtatás ---------- */
 /* Közepes szélességen a menü szorosabb, hogy a fejléc egy sorban maradjon;
@@ -1055,9 +849,6 @@ select.field { appearance: auto; }
   .notes-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .notes-toc { position: static; max-height: none; }
   .notes-toc[data-open-note] { display: none; }
-  .now { grid-template-columns: minmax(0, 1fr); }
-  .week { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .day[data-today] { order: -1; }
 }
 
 @media (max-width: 640px) {
@@ -1074,17 +865,10 @@ select.field { appearance: auto; }
   }
   .hub-nav a { padding: 7px 10px; font-size: 14px; }
   .hub-nav a:last-child { margin-right: 24px; }
-  .form-cols, .form-cols-4 { grid-template-columns: minmax(0, 1fr); }
-  .form-cols .span-2 { grid-column: auto; }
-  .ev { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 14px; }
-  .ev-date b { font-size: 24px; }
-  .ev-when { margin-left: 0; }
-  .dialog { padding: 18px 16px; }
   .hub-actions { margin-left: auto; }
   .page { padding-top: 20px; }
   .page-title { font-size: 24px; }
   .field, .term-input { font-size: 16px; } /* iOS ne zoomoljon */
-  .cd-form { grid-template-columns: minmax(0, 1fr); }
   .subnet-grid { grid-template-columns: minmax(0, 1fr); }
   .subnet-given { font-size: 22px; }
   .q-text { font-size: 17.5px; }

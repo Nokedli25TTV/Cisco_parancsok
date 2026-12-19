@@ -17,30 +17,25 @@ const Hub = (() => {
   const root = document.documentElement.dataset.root || '.';
   const page = document.documentElement.dataset.page || '';
 
-  /** A belépős részek (naptár, órarend, hirdetések) adatbázisa.
+  /** A felhasználói fiók adatbázisa.
    *  A kulcs a Supabase NYILVÁNOS (publishable / anon) kulcsa: böngészőbe szánt,
    *  nem titok – a védelmet a supabase/schema.sql szabályai adják.
    *  A titkos (secret / service_role) kulcs SOHA nem kerülhet ide.
-   *  Üres kulcsnál a belépős menüpontok nem jelennek meg. */
+   *  Üres kulcsnál a belépés nem jelenik meg. */
   const config = {
     url: 'https://yrqpwajcsasxkiqlkrnl.supabase.co',
     key: 'sb_publishable_gOeYEDcClEhqLaPyT8weUw_9e2kZhlO'
   };
 
-  /** Új modul felvétele: ide egy sor, és a fejlécben minden lapon megjelenik.
-   *  csoport: 'tanulas' | 'osztaly' – a két csoport között elválasztó van.
-   *  priv: csak bekapcsolt adatbázissal látszik. */
+  /** Új modul felvétele: ide egy sor, és a fejlécben minden lapon megjelenik. */
   const MENU = [
-    { id: 'kezdolap',   label: 'Kezdőlap',   href: `${root}/`,             csoport: 'tanulas' },
-    { id: 'parancstar', label: 'Cisco',      href: `${root}/parancstar/`,  csoport: 'tanulas' },
-    { id: 'linux',      label: 'Linux',      href: `${root}/linux/`,       csoport: 'tanulas' },
-    { id: 'jegyzetek',  label: 'Jegyzetek',  href: `${root}/jegyzetek/`,   csoport: 'tanulas' },
-    { id: 'gyakorlo',   label: 'Gyakorló',   href: `${root}/gyakorlo/`,    csoport: 'tanulas' },
-    { id: 'verseny',    label: 'Verseny',    href: `${root}/verseny/`,     csoport: 'tanulas' },
-    { id: 'statisztika', label: 'Statisztika', href: `${root}/statisztika/`, csoport: 'tanulas' },
-    { id: 'osztaly',    label: 'Osztály',    href: `${root}/osztaly/`,     csoport: 'osztaly' },
-    { id: 'naptar',     label: 'Naptár',     href: `${root}/naptar/`,      csoport: 'osztaly', priv: true },
-    { id: 'orarend',    label: 'Órarend',    href: `${root}/orarend/`,     csoport: 'osztaly', priv: true }
+    { id: 'kezdolap',   label: 'Kezdőlap',   href: `${root}/` },
+    { id: 'parancstar', label: 'Cisco',      href: `${root}/parancstar/` },
+    { id: 'linux',      label: 'Linux',      href: `${root}/linux/` },
+    { id: 'jegyzetek',  label: 'Jegyzetek',  href: `${root}/jegyzetek/` },
+    { id: 'gyakorlo',   label: 'Gyakorló',   href: `${root}/gyakorlo/` },
+    { id: 'verseny',    label: 'Verseny',    href: `${root}/verseny/` },
+    { id: 'statisztika', label: 'Statisztika', href: `${root}/statisztika/` }
   ];
 
   /** Vonalas ikonok (24 × 24), a fejléc, az alsó sáv és a kezdőlap közösen használja */
@@ -48,15 +43,12 @@ const Hub = (() => {
     kezdolap:   '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.8v9.7h4v-5.2h3v5.2h4V9.8"/>',
     tanulas:    '<path d="M12 6.6C10.2 5.3 7.7 4.6 4.5 4.6v13c3.2 0 5.7.7 7.5 2 1.8-1.3 4.3-2 7.5-2v-13c-3.2 0-5.7.7-7.5 2z"/><path d="M12 6.6v13"/>',
     verseny:    '<path d="M8 4.5h8v5a4 4 0 0 1-8 0z"/><path d="M8 6.5H5.5a2.5 2.5 0 0 0 2.6 3.4M16 6.5h2.5a2.5 2.5 0 0 1-2.6 3.4M12 13.5v3M8.5 20h7l-.8-3.5H9.3z"/>',
-    osztaly:    '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.2 14.4c1.8.6 3 2.2 3.3 4.6"/>',
     tobb:       '<path d="M5 9h14M5 15h9"/>',
     parancstar: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/>',
     linux:      '<path d="M5 7.5l4 4-4 4M11.5 16.5H19"/>',
     jegyzetek:  '<path d="M6 3.5h9l4 4V20.5H6z"/><path d="M14.5 3.5V8H19M9 12h7M9 15.5h7"/>',
     gyakorlo:   '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>',
     statisztika: '<path d="M4 19.5h16"/><path d="M7 16.5v-5M12 16.5v-10M17 16.5v-7"/>',
-    naptar:     '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
-    orarend:    '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M9 9.5v10M14.5 9.5v10"/>',
     fiok:       '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1-3.4 3.7-5.3 7-5.3s6 1.9 7 5.3"/>',
     tema:       '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
     letoltes:   '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
@@ -71,28 +63,20 @@ const Hub = (() => {
     linux:      { cim: 'Linux parancstár', szoveg: 'Linux és szerverüzemeltetés', tone: 'var(--cat-services)' },
     jegyzetek:  { cim: 'Jegyzetek', szoveg: 'Tananyag és összefoglalók', tone: 'var(--cat-wan)' },
     gyakorlo:   { cim: 'Gyakorló', szoveg: 'Kvízek és feladatok', tone: 'var(--cat-routing)' },
-    statisztika: { cim: 'Statisztika', szoveg: 'Eredmények, aktivitás, felkészültség', tone: 'var(--cat-wireless)' },
-    naptar:     { cim: 'Naptár', szoveg: 'Dolgozatok, beadandók, szünetek', tone: 'var(--cat-security)' },
-    orarend:    { cim: 'Órarend', szoveg: 'A és B csoport, teremmel', tone: 'var(--cat-ipv6)' }
+    statisztika: { cim: 'Statisztika', szoveg: 'Eredmények, aktivitás, felkészültség', tone: 'var(--cat-wireless)' }
   };
 
-  /** A telefonos alsó sáv öt eleme. oldalak: melyik lapon ez az aktív elem.
+  /** A telefonos alsó sáv négy eleme. oldalak: melyik lapon ez az aktív elem.
    *  panel: alulról felnyíló lista a felsorolt menüpontokkal. */
   const ALSO = [
     { id: 'kezdolap', label: 'Kezdőlap', oldalak: ['kezdolap'] },
     { id: 'tanulas',  label: 'Tanulás',  oldalak: ['parancstar', 'linux', 'jegyzetek', 'gyakorlo', 'statisztika'], panel: ['parancstar', 'linux', 'jegyzetek', 'gyakorlo', 'statisztika'] },
     { id: 'verseny',  label: 'Verseny',  oldalak: ['verseny'] },
-    { id: 'osztaly',  label: 'Osztály',  oldalak: ['osztaly'] },
-    { id: 'tobb',     label: 'Több',     oldalak: ['naptar', 'orarend', 'belepes'], panel: ['naptar', 'orarend'] }
+    { id: 'tobb',     label: 'Több',     oldalak: ['belepes'], panel: [] }
   ];
 
-  /** Menüpontok, csoportváltásnál elválasztóval */
-  function menuHtml() {
-    return MENU.filter((m) => !m.priv || config.key).map((m, i, list) => {
-      const sep = i > 0 && list[i - 1].csoport !== m.csoport ? '<span class="hub-nav-sep" aria-hidden="true"></span>' : '';
-      return `${sep}<a href="${m.href}"${m.id === page ? ' aria-current="page"' : ''}>${m.label}</a>`;
-    }).join('');
-  }
+  const menuHtml = () => MENU
+    .map((m) => `<a href="${m.href}"${m.id === page ? ' aria-current="page"' : ''}>${m.label}</a>`).join('');
 
   const FIOK_KEY = 'hub-fiok';               // { nev, szerep } – csak a fejléc kiírásához
 
@@ -193,7 +177,7 @@ const Hub = (() => {
   function panelSor(id) {
     const m = MENU.find((x) => x.id === id);
     const l = LEIRAS[id];
-    if (!m || !l || (m.priv && !config.key)) return '';
+    if (!m || !l) return '';
     return `<li><a class="sheet-item" href="${m.href}" style="--tone: ${l.tone}"${id === page ? ' aria-current="page"' : ''}>
       <span class="sheet-icon">${ikon(id, 'bn-icon')}</span>
       <span class="sheet-text"><b>${l.cim}</b><small>${l.szoveg}</small></span>
