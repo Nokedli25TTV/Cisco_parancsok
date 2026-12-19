@@ -18,6 +18,9 @@
  *
  * A párosítások, a kiegészítések és a szakmai angol kérdések a
  * feladatok-rsz-tipusok.js-ben vannak (RSZ_TIPUSOS); azt ELŐBB kell betölteni.
+ * A 2022–2026-os versenyek kérdései saját szöveggel a feladatok-korabbi.js-ben
+ * (KORABBI_KERDESEK); azt is ELŐBB kell betölteni. Az ábrás (kep) bejegyzések
+ * csak a statisztikában számítanak.
  *
  * RSZ_RESZEK:  { id, rom, nev, db }  – db: ennyi kérdés kerül a teljes próbába
  * RSZ_TEMAK:   { id: '<rész>-…', resz, nev }
@@ -787,10 +790,12 @@ const RSZ_TANANYAG_TEMA = new Map(TANANYAG_TEMAK.map((t) => [t.id, t.rsz]));
 const RSZ_KOZOS = TANANYAG_KERDESEK
   .filter((k) => k.rsz !== false)
   .map(({ rsz, ...k }) => ({ ...k, t: rsz || RSZ_TANANYAG_TEMA.get(k.t), ...(k.be ? { tipus: 'kieg' } : {}) }));
+const RSZ_KORABBI = KORABBI_KERDESEK.filter((k) => !k.kep);
 const RSZ_KERDESEK = [
   ...RSZ_SAJAT,
   ...RSZ_TIPUSOS,
   ...RSZ_KOZOS,
+  ...RSZ_KORABBI,
   ...VERSENY_KERDESEK
     .filter((k) => (RSZ_ATVETEL[k.t] && !RSZ_KIHAGY.includes(k.id)) || RSZ_EGYENKENT[k.id])
     .map((k) => ({ ...k, t: RSZ_EGYENKENT[k.id] || RSZ_ATVETEL[k.t] }))

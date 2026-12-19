@@ -20,6 +20,9 @@
  *
  * forma 'reszenkent' (infokom): minden rész külön feladatsor, saját idővel
  *   (r.perc), 15 kétpontos + 5 négypontos kérdés; a jelölés arányos pontot ér.
+ * korabbi: a korábbi versenyek kérdései és szerkezete (feladatok-korabbi.js),
+ *   vagy null, ha a szakmához nincs feldolgozva.
+ *
  * forma 'egyben' (rsz): egy feladatsor, benne a részek r.db kérdéssel, közös
  *   idő (teljesPerc); egy rész külön is írható (reszKerdes kérdés, ugyanennyi
  *   perc). Minden kérdés 2 pont, és csak a hibátlan megoldás ér pontot. */
@@ -30,6 +33,7 @@ const VERSENY_SZAKMAK = [
     datum: '2027-01-18', kezdes: '10:00',
     statKey: 'hub-verseny-rsz',
     reszek: RSZ_RESZEK, temak: RSZ_TEMAK, kerdesek: RSZ_KERDESEK, generatorok: RSZ_GENERATOROK,
+    korabbi: { evek: KORABBI_EVEK, kerdesek: KORABBI_KERDESEK },
     forma: 'egyben', teljesPerc: 60, reszKerdes: 20,
     reszMax: (r) => r.db * 2,
     genMax: { alap: 2, halo: 3 },
@@ -47,6 +51,7 @@ const VERSENY_SZAKMAK = [
     datum: '2027-01-06', kezdes: '10:00',
     statKey: 'hub-verseny',
     reszek: VERSENY_RESZEK, temak: VERSENY_TEMAK, kerdesek: VERSENY_KERDESEK, generatorok: Szamolo.GENERATOROK,
+    korabbi: null,
     forma: 'reszenkent',
     reszMax: () => 15 * 2 + 5 * 4,
     genMax: { it: 2, halo: 3, elek: 8, tavk: 6 },

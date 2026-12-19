@@ -14,13 +14,15 @@
  * 4. Menü
  * 5. Próbaverseny: beállítás, futás, eredmény
  * 6. Gyakorlás (témakör és számolás, azonnali visszajelzéssel)
- * 7. Útvonal (hash)
+ * 7. Korábbi versenyek: statisztika és gyakorlás (csak rendszerüzemeltető)
+ * 8. Útvonal (hash)
  *
  * Tartalom: feladatok.js és generatorok.js (infokommunikációs bank és
  * számolós feladatok), feladatok-rsz.js (rendszerüzemeltető; a közös
  * kérdéseket az előbbiekből veszi át), feladatok-rsz-tipusok.js
- * (párosítás, kiegészítés, szakmai angol). A pontozás: ertekeles.js, az
- * ajánlás (hibalista, gyenge témák): ajanlo.js.
+ * (párosítás, kiegészítés, szakmai angol), feladatok-korabbi.js (a 2022–2026-os
+ * versenyek kérdései saját szöveggel; statisztikájuk: korabbi.js). A pontozás:
+ * ertekeles.js, az ajánlás (hibalista, gyenge témák): ajanlo.js.
  * Haladás: a böngésző tárhelyén (csak ezen az eszközön), szakmánként külön.
  * ========================================================================= */
 
@@ -120,7 +122,8 @@ function itemFromKerdes(k) {
   const alap = {
     id: k.id, tema: k.t, resz: TEMA.get(k.t).resz, q: k.q, m: k.m, p: pontja(k),
     mvs: SZ.mindentVagySemmit,
-    angol: Boolean(k.angol)
+    angol: Boolean(k.angol),
+    ...(k.el ? { evek: Korabbi.evei(k) } : {})
   };
   if (k.tipus === 'par') {
     const sorok = shuffle(k.parok.map(([b, j]) => ({ b, j })));
@@ -152,8 +155,9 @@ const pontoz = Ertekeles.pontoz;
 const tipusa = Ertekeles.tipusa;
 const TIPUS_NEV = { val: 'Feleletválasztás', par: 'Párosítás', kieg: 'Kiegészítés' };
 
-/** A kérdés fejlécébe: „ · Párosítás”, „ · Szakmai angol” */
-const tipusCimke = (item) => [tipusa(item) === 'val' ? '' : TIPUS_NEV[tipusa(item)], item.angol ? 'Szakmai angol' : '']
+/** A kérdés fejlécébe: „ · Párosítás”, „ · Szakmai angol”, „ · OSZTV 2023, 2025” */
+const tipusCimke = (item) => [tipusa(item) === 'val' ? '' : TIPUS_NEV[tipusa(item)], item.angol ? 'Szakmai angol' : '',
+  item.evek ? `OSZTV ${item.evek.join(', ')}` : '']
   .filter(Boolean).map((x) => ` · ${x}`).join('');
 
 /** n elem úgy, hogy a csoportok (témák) felváltva kerüljenek sorra */
@@ -185,21 +189,22 @@ function feladatsor(reszId) {
 
 /** Rendszerüzemeltető: egy rész n kérdése, a témák között egyenletesen.
  *  Nagyjából minden nyolcadik számolós, a szakma felső korlátjáig. */
-function reszKerdesei(reszId, n) {
-  const sajat = KERDESEK.filter((k) => TEMA.get(k.t).resz === reszId);
-  const genDb = Math.min(SZ.genMax[reszId] || 0, Math.round(n / 8));
+function reszKerdesei(reszId, n, csakKorabbi) {
+  const sajat = KERDESEK.filter((k) => TEMA.get(k.t).resz === reszId && (!csakKorabbi || k.el));
+  const genDb = csakKorabbi ? 0 : Math.min(SZ.genMax[reszId] || 0, Math.round(n / 8));
   const gens = valogat(GENERATOROK.filter((g) => g.resz === reszId), genDb, (g) => g.tema).map(itemFromGen);
   const tobbi = valogat(sajat, n - gens.length, (k) => k.t).map(itemFromKerdes);
   return [...tobbi, ...gens].sort(temaSorrend);
 }
 
-/** A próbaverseny kérdései és ideje. tipus: 'teljes' vagy egy rész id-je. */
-function osszeallit(tipus) {
+/** A próbaverseny kérdései és ideje. tipus: 'teljes' vagy egy rész id-je.
+ *  csakKorabbi: csak a korábbi versenyek kérdéseiből (rendszerüzemeltető). */
+function osszeallit(tipus, csakKorabbi = false) {
   const reszek = tipus === 'teljes' ? RESZEK.map((r) => r.id) : [tipus];
   if (SZ.forma === 'egyben') {
     const items = tipus === 'teljes'
-      ? reszek.flatMap((r) => reszKerdesei(r, RESZ.get(r).db))
-      : reszKerdesei(tipus, SZ.reszKerdes);
+      ? reszek.flatMap((r) => reszKerdesei(r, RESZ.get(r).db, csakKorabbi))
+      : reszKerdesei(tipus, SZ.reszKerdes, csakKorabbi);
     return { reszek, items, perc: tipus === 'teljes' ? SZ.teljesPerc : SZ.reszKerdes };
   }
   return { reszek, items: reszek.flatMap(feladatsor), perc: osszeg(reszek.map((r) => RESZ.get(r).perc)) };
@@ -342,7 +347,10 @@ const MODES = [
     leiras: 'Témakörönként, kérdésenként azonnali megoldással és magyarázattal.',
     icon: '<path d="M4 5.5h16M4 12h10M4 18.5h13"/><path d="m16.5 14.5 2 2 3.5-4"/>' },
   { id: 'szamolas', nev: 'Számolás', tone: 'var(--cat-services)',
-    icon: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 6.5h7M8.5 11h1M12 11h0M15.5 11h0M8.5 14.5h1M12 14.5h0M15.5 14.5h0M8.5 18h1M12 18h3.5"/>' }
+    icon: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 6.5h7M8.5 11h1M12 11h0M15.5 11h0M8.5 14.5h1M12 14.5h0M15.5 14.5h0M8.5 18h1M12 18h3.5"/>' },
+  { id: 'korabbi', nev: 'Korábbi versenyek', tone: 'var(--cat-wan)', csakKorabbi: true,
+    leiras: 'A 2022–2026-os feladatsorok kérdései: mi ismétlődik, milyen témákból jön a legtöbb, és gyakorlás évenként.',
+    icon: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' }
 ];
 
 function vizsgaNev(tipus, sz = SZ) {
@@ -440,7 +448,8 @@ function viewMenu() {
   const meta = {
     verseny: vizsgak.length ? `legutóbb ${vizsgak[0].pont} / ${vizsgak[0].max} pont` : 'még nem volt',
     tema: `${KERDESEK.length} kérdés${osszesValasz ? ` · eddig ${szazalek(osszeg(reszStat.map((x) => x.ok)), osszesValasz)}% hibátlan` : ''}`,
-    szamolas: `${GENERATOROK.length} feladattípus, mindig új számokkal`
+    szamolas: `${GENERATOROK.length} feladattípus, mindig új számokkal`,
+    korabbi: SZ.korabbi ? `${SZ.korabbi.evek.length} feladatsor, ${KERDESEK.filter((k) => k.el).length} kérdés` : ''
   };
 
   let futoHtml = '';
@@ -476,7 +485,7 @@ function viewMenu() {
     </div>
     ${futoHtml}
     <div class="grid">
-      ${MODES.map((m) => `
+      ${MODES.filter((m) => !m.csakKorabbi || SZ.korabbi).map((m) => `
         <a class="tile" href="#${m.id}" style="--tone: ${m.tone}">
           <span class="tile-icon" aria-hidden="true"><svg class="hub-icon" viewBox="0 0 24 24">${m.icon}</svg></span>
           <span class="tile-title">${m.nev}</span>
@@ -519,7 +528,7 @@ function viewMenu() {
       </section>` : ''}
 
     <section class="section stage">
-      <p class="section-note">A kérdések saját feladatok a verseny témaköreiből és formájában, nem a hivatalos feladatlapok másolatai.</p>
+      <p class="section-note">A kérdések saját feladatok a verseny témaköreiből és formájában, nem a hivatalos feladatlapok másolatai.${SZ.korabbi ? ' A korábbi versenyek kérdései is saját szöveggel szerepelnek: ugyanazt a tudást kérik, ugyanaz a helyes válasz.' : ''}</p>
     </section>`);
 
   main.querySelector('.vz-szakma').addEventListener('click', (e) => {
@@ -571,6 +580,7 @@ function viewVizsgaBeallitas() {
   const kesz = futoBetolt();
   let tipus = 'teljes';
   let idore = true;
+  let csakKorabbi = false;
   const egyben = SZ.forma === 'egyben';
   const valasztek = egyben
     ? [
@@ -603,6 +613,13 @@ function viewVizsgaBeallitas() {
             <button class="chip" type="button" id="idore" aria-pressed="true">Időre, mint a versenyen</button>
           </div>
         </div>
+        ${SZ.korabbi ? `
+          <div class="setup-group">
+            <p class="label">Kérdések</p>
+            <div class="chip-row">
+              <button class="chip" type="button" id="csak-korabbi" aria-pressed="false">Csak a korábbi versenyek kérdései <span class="chip-count">${KERDESEK.filter((k) => k.el).length}</span></button>
+            </div>
+          </div>` : ''}
         ${szabalyok()}
         <div class="btn-row"><button class="btn btn-primary" type="button" id="indit">Indítás</button></div>
       </div>
@@ -619,14 +636,21 @@ function viewVizsgaBeallitas() {
     idore = !idore;
     e.currentTarget.setAttribute('aria-pressed', idore);
   });
+  const korabbiGomb = main.querySelector('#csak-korabbi');
+  if (korabbiGomb) {
+    korabbiGomb.addEventListener('click', () => {
+      csakKorabbi = !csakKorabbi;
+      korabbiGomb.setAttribute('aria-pressed', csakKorabbi);
+    });
+  }
   main.querySelector('#indit').addEventListener('click', () => {
     if (kesz && !window.confirm('A félbehagyott próbaverseny elvész. Indítod az újat?')) return;
-    vizsgaIndit(tipus, idore);
+    vizsgaIndit(tipus, idore, csakKorabbi);
   });
 }
 
-function vizsgaIndit(tipus, idore) {
-  const { reszek, items, perc } = osszeallit(tipus);
+function vizsgaIndit(tipus, idore, csakKorabbi = false) {
+  const { reszek, items, perc } = osszeallit(tipus, csakKorabbi);
   const most = Date.now();
   store.set(FUTO_KEY, {
     v: 1, szakma: SZ.id, tipus, reszek, items, perc,
@@ -1078,8 +1102,8 @@ function gyakorlas(cfg) {
     }
     const k = e.key.toLowerCase();
     const betu = k.length === 1 ? BETUK.indexOf(k) : -1;
-    if (betu >= 0 && betu < 4) jelol(betu);
-    else if (/^[1-4]$/.test(k)) jelol(Number(k) - 1);
+    if (betu >= 0) jelol(betu);
+    else if (/^[1-8]$/.test(k)) jelol(Number(k) - 1);
     else if (e.key === 'Enter' && !e.target.closest('button, a')) {
       e.preventDefault();
       if (run.kesz) tovabb(); else ellenoriz();
@@ -1359,7 +1383,258 @@ function viewSzamolasBeallitas() {
 }
 
 /* =========================================================================
- * 7. ÚTVONAL
+ * 7. KORÁBBI VERSENYEK – statisztika (korabbi.js) és gyakorlás
+ * Csak annál a szakmánál, amelyhez a korábbi feladatsorok fel vannak dolgozva
+ * (SZ.korabbi). A kérdések a bank részei, ezért a hibalista és a témánkénti
+ * statisztika ugyanúgy számol velük.
+ * ========================================================================= */
+const KORABBI_MODOK = {
+  mind: { cim: 'Minden kérdés', leiras: 'a kijelölt évek összes kérdése' },
+  ismetlodo: { cim: 'Ismétlődő kérdések', leiras: 'ugyanaz a kérdés legalább két évben' },
+  fogalom: { cim: 'Visszatérő fogalmak', leiras: 'a kérdés fogalma legalább két évben szerepelt' },
+  uj: { cim: 'A 2025–2026-os forma visszatérő fogalmai', leiras: 'a fogalom 2025-ben és 2026-ban is szerepelt' }
+};
+
+/** Gyakorlókör a korábbi versenyek kérdéseiből. false, ha nincs egy kérdés sem. */
+function korabbiKor({ evek = null, mod = 'mind', f = null, db = 20, cim = 'Korábbi versenyek' } = {}) {
+  const lista = Korabbi.valogat(SZ.korabbi.kerdesek, { evek, mod, f })
+    .map((k) => KERDES_ID.get(k.id)).filter(Boolean)
+    .map((k) => ({ t: k.t, k }));
+  const n = db === 'mind' ? lista.length : Math.min(db, lista.length);
+  return korInditas(shuffle(valogat(lista, n, (x) => x.t)), {
+    cim, vissza: '#korabbi', ujra: () => korabbiKor({ evek, mod, f, db, cim })
+  });
+}
+
+/** Évcímkék: a kérdés évei kiemelve az öt év sorában */
+const evJelek = (evek, osszes) => `<span class="kv-evek" aria-label="${evek.join(', ')}">${osszes.map((ev) =>
+  `<span class="kv-ev${evek.includes(ev) ? ' on' : ''}" title="${ev}">${String(ev).slice(2)}</span>`).join('')}</span>`;
+
+function viewKorabbi() {
+  if (!SZ.korabbi) { viewMenu(); return; }
+  const { evek: EVEK, kerdesek } = SZ.korabbi;
+  const evLista = EVEK.map((e) => e.ev);
+  const a = Korabbi.elemzes(kerdesek, EVEK, TEMAK);
+  const valasztott = new Set(evLista);
+  let mod = 'mind';
+  let db = 20;
+
+  /* Téma × év hőtérkép: a cella színe a darabszámmal erősödik (egy szín, öt
+   * fokozat, gyökös skálán, hogy a kiugró programozási sor ne nyomja el a
+   * többit), a szám mindig ki van írva. */
+  const max = Math.max(1, ...TEMAK.flatMap((t) => evLista.map((ev) => a.temaEv[t.id][ev] || 0)));
+  const fok = (n) => (n ? Math.min(4, Math.ceil(Math.sqrt(n / max) * 4)) : 0);
+  const cella = (n, t, ev) => `<td class="kv-cella" data-fok="${fok(n)}" title="${esc(temaNev(t))}, ${ev}: ${n} kérdés">${n || ''}</td>`;
+  const hoterkep = `
+    <div class="kv-tabla-keret">
+      <table class="kv-hoterkep">
+        <thead><tr><th scope="col">Téma</th>${evLista.map((ev) => `<th scope="col">${ev}</th>`).join('')}<th scope="col">Össz.</th></tr></thead>
+        ${RESZEK.map((r) => `
+          <tbody>
+            <tr class="kv-resz-sor"><th colspan="${evLista.length + 2}" scope="rowgroup">${r.rom} ${esc(r.nev)}</th></tr>
+            ${TEMAK.filter((t) => t.resz === r.id).map((t) => `
+              <tr>
+                <th scope="row"><a href="#tema=${t.id}">${esc(t.nev)}</a></th>
+                ${evLista.map((ev) => cella(a.temaEv[t.id][ev] || 0, t.id, ev)).join('')}
+                <td class="kv-ossz">${a.temaOssz[t.id] || 0}</td>
+              </tr>`).join('')}
+          </tbody>`).join('')}
+      </table>
+    </div>`;
+
+  const szerkezet = `
+    <div class="kv-tabla-keret">
+      <table class="kv-szerkezet">
+        <thead><tr><th scope="col">Év</th>${['I.', 'II.', 'III.', 'IV.'].map((r) => `<th scope="col">${r}</th>`).join('')}<th scope="col">Össz.</th></tr></thead>
+        <tbody>
+          ${EVEK.map((e) => `
+            <tr>
+              <th scope="row">${e.ev}</th>
+              ${e.reszek.map((r) => `<td><span class="kv-resz-nev">${esc(r.nev)}</span><span class="faint">${r.db} kérdés · ${r.pont} pont</span></td>`).join('')}
+              <td><strong>${osszeg(e.reszek.map((r) => r.db))}</strong><span class="faint">${osszeg(e.reszek.map((r) => r.pont))} pont, ${e.perc} perc</span></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+
+  /* Évenként: hány kérdés (illetve fogalom) volt már korábban is */
+  const ismetles = `
+    <div class="panel kv-ismetles">
+      ${a.evek.slice(1).map((e) => `
+        <div class="kv-ismetles-sor">
+          <span class="kv-ismetles-ev">${e.ev}</span>
+          <div class="kv-ismetles-savok">
+            <div class="kv-sav"><span class="kv-sav-cim">ugyanaz a kérdés</span><span class="bar" aria-hidden="true"><span style="width:${szazalek(e.ugyanaz, e.db)}%"></span></span><span class="kv-sav-szam">${szazalek(e.ugyanaz, e.db)}% <span class="faint">(${e.ugyanaz} / ${e.db})</span></span></div>
+            <div class="kv-sav"><span class="kv-sav-cim">ugyanaz a fogalom</span><span class="bar" aria-hidden="true"><span style="width:${szazalek(e.fogalom, e.db)}%"></span></span><span class="kv-sav-szam">${szazalek(e.fogalom, e.db)}% <span class="faint">(${e.fogalom} / ${e.db})</span></span></div>
+          </div>
+        </div>`).join('')}
+      <p class="section-note">A sáv azt mutatja, az év kérdéseinek hány százaléka szerepelt már valamelyik korábbi évben: szó szerint ugyanaz a kérdés, illetve ugyanarról a fogalomról szóló (akár más) kérdés. 2025-ben új lett a feladatsor felépítése, ezért ott kevesebb az ismétlés.</p>
+    </div>`;
+
+  const ismKerdes = (k) => `
+    <li class="kv-ism">
+      ${evJelek(Korabbi.evei(k), evLista)}
+      <div class="kv-ism-szoveg">
+        <p>${rich(k.q)}</p>
+        <p class="section-note">${esc(temaNev(k.t))} · ${esc(k.f)} · helyes: ${rich(k.a[0])}${(k.jo || 1) > 1 ? ' (és még ' + ((k.jo || 1) - 1) + ')' : ''}</p>
+      </div>
+    </li>`;
+  const ISM_ELOL = 10;
+  const ismetlodoHtml = `
+    <ul class="panel kv-ism-lista">${a.ismetlodo.slice(0, ISM_ELOL).map(ismKerdes).join('')}</ul>
+    ${a.ismetlodo.length > ISM_ELOL ? `
+      <details class="kv-tobb">
+        <summary>A többi ${a.ismetlodo.length - ISM_ELOL} ismétlődő kérdés</summary>
+        <ul class="panel kv-ism-lista">${a.ismetlodo.slice(ISM_ELOL).map(ismKerdes).join('')}</ul>
+      </details>` : ''}`;
+
+  const fogalomSor = (f) => `
+    <li class="kv-fogalom">
+      <span class="kv-fogalom-nev">${esc(f.f)}</span>
+      ${evJelek(f.evek, evLista)}
+      <span class="kv-fogalom-db">${f.db}<span class="faint"> kérdés</span></span>
+      <a class="btn btn-small" href="#korabbi=f:${encodeURIComponent(f.f)}" aria-label="${esc(f.f)}: gyakorlás">Gyakorlás</a>
+    </li>`;
+  const sokEvben = a.fogalmak.filter((f) => f.evek.length >= 3);
+  const ketEvben = a.fogalmak.filter((f) => f.evek.length === 2);
+  const egyEvben = a.fogalmak.filter((f) => f.evek.length === 1);
+  const fogalmakHtml = `
+    <ul class="panel kv-fogalom-lista">${sokEvben.map(fogalomSor).join('')}</ul>
+    ${ketEvben.length ? `
+      <details class="kv-tobb">
+        <summary>Két évben szerepelt: ${ketEvben.length} fogalom</summary>
+        <ul class="panel kv-fogalom-lista">${ketEvben.map(fogalomSor).join('')}</ul>
+      </details>` : ''}
+    ${egyEvben.length ? `
+      <details class="kv-tobb">
+        <summary>Csak egy évben szerepelt: ${egyEvben.length} fogalom</summary>
+        <ul class="panel kv-fogalom-lista">${egyEvben.map(fogalomSor).join('')}</ul>
+      </details>` : ''}`;
+
+  const ism = a.ismetlodo.length;
+  const visszatero = a.fogalmak.filter((f) => f.evek.length > 1).length;
+  const darab = () => Korabbi.valogat(kerdesek, { evek: valasztott, mod }).length;
+
+  setView(`
+    <div class="stage">
+      <div class="page-head">
+        <a class="back-link" href="#">← Versenyfelkészítő</a>
+        <h1 class="page-title">Korábbi versenyek</h1>
+        <p class="page-sub">A ${evLista[0]}–${evLista.at(-1)} közötti öt írásbeli forduló mind a ${a.osszes} kérdése, témára és fogalomra bontva. A kérdések saját szöveggel szerepelnek: ugyanazt a tudást kérik, ugyanaz a helyes válasz.</p>
+      </div>
+
+      <div class="kv-szamok">
+        <div class="panel kv-szam"><span class="kv-szam-ertek">${a.osszes}</span><span class="kv-szam-cim">kérdés öt feladatsorban</span></div>
+        <div class="panel kv-szam"><span class="kv-szam-ertek">${a.kerdes}</span><span class="kv-szam-cim">gyakorolható, az ismétlődők egyszer</span></div>
+        <div class="panel kv-szam"><span class="kv-szam-ertek">${ism}</span><span class="kv-szam-cim">kérdés több évben is szerepelt</span></div>
+        <div class="panel kv-szam"><span class="kv-szam-ertek">${visszatero}</span><span class="kv-szam-cim">fogalom tért vissza (${a.fogalmak.length}-ből)</span></div>
+      </div>
+
+      <section class="section">
+        <div class="section-head"><h2 class="section-title">Gyakorlás</h2><span class="section-note">azonnali megoldással és magyarázattal</span></div>
+        <div class="panel setup" id="kv-setup">
+          <div class="setup-group">
+            <p class="label">Melyik év?</p>
+            <div class="chip-row" id="kv-evek">
+              ${EVEK.map((e) => `<button class="chip" type="button" data-ev="${e.ev}" aria-pressed="true">${e.ev} <span class="chip-count">${Korabbi.valogat(kerdesek, { evek: new Set([e.ev]) }).length}</span></button>`).join('')}
+            </div>
+          </div>
+          <div class="setup-group">
+            <p class="label">Mely kérdések?</p>
+            <div class="chip-row" id="kv-mod">
+              ${Object.entries(KORABBI_MODOK).map(([id, m]) => `<button class="chip" type="button" data-mod="${id}" aria-pressed="${id === mod}" title="${esc(m.leiras)}">${esc(m.cim)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="setup-group">
+            <p class="label">Hány kérdés?</p>
+            <div class="chip-row" id="kv-db">
+              ${[10, 20, 40, 'mind'].map((n) => `<button class="chip" type="button" data-db="${n}" aria-pressed="${n === db}">${n === 'mind' ? 'Mind' : n}</button>`).join('')}
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button" id="kv-indit">Indítás</button>
+            <span class="section-note" id="kv-darab" role="status"></span>
+          </div>
+          <p class="section-note">Próbaversenyt is írhatsz csak ezekből: a Próbaverseny beállításánál kapcsold be a „Csak a korábbi versenyek kérdései” lehetőséget.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2 class="section-title">Mennyi ismétlődik?</h2><span class="section-note">évenként, a korábbi évekhez képest</span></div>
+        ${ismetles}
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2 class="section-title">Témák évenként</h2><span class="section-note">kérdések száma; minél sötétebb, annál több</span></div>
+        ${hoterkep}
+        <p class="section-note">2022 és 2024 között a III. rész programozás és adatbázis volt, a IV. hálózatkonfigurálás: ezért olyan sok ott a Fejlesztés és a hálózati kérdés. 2025-től a mostani négy rész van (alapismeretek, hálózatok, hálózati OS, felhő), a ${evLista.at(-1) + 1}-es előválogató is ezt követi.</p>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2 class="section-title">Ugyanaz a kérdés több évben</h2><span class="section-note">${ism} kérdés, a legtöbb évben szereplők elöl</span></div>
+        ${ismetlodoHtml}
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2 class="section-title">Visszatérő fogalmak</h2><span class="section-note">legalább három évben, akár más-más kérdéssel</span></div>
+        ${fogalmakHtml}
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2 class="section-title">A feladatsorok felépítése</h2></div>
+        ${szerkezet}
+        <p class="section-note">Az évszám a verseny éve (a 2023-as a 2022/23-as tanévé). Az ábrára épülő kérdések (${kerdesek.filter((k) => k.kep).length}) csak a statisztikában számítanak.</p>
+      </section>
+    </div>`);
+
+  const setup = main.querySelector('#kv-setup');
+  const inditGomb = main.querySelector('#kv-indit');
+  const darabSzoveg = main.querySelector('#kv-darab');
+  const frissit = () => {
+    const n = valasztott.size ? darab() : 0;
+    darabSzoveg.textContent = `${n} kérdés felel meg`;
+    inditGomb.disabled = !n;
+  };
+  setup.addEventListener('click', (e) => {
+    const evGomb = e.target.closest('[data-ev]');
+    if (evGomb) {
+      const ev = Number(evGomb.dataset.ev);
+      if (valasztott.has(ev)) valasztott.delete(ev); else valasztott.add(ev);
+      evGomb.setAttribute('aria-pressed', valasztott.has(ev));
+    }
+    const modGomb = e.target.closest('[data-mod]');
+    if (modGomb) {
+      mod = modGomb.dataset.mod;
+      setup.querySelectorAll('[data-mod]').forEach((c) => c.setAttribute('aria-pressed', c === modGomb));
+    }
+    const dbGomb = e.target.closest('[data-db]');
+    if (dbGomb) {
+      db = dbGomb.dataset.db === 'mind' ? 'mind' : Number(dbGomb.dataset.db);
+      setup.querySelectorAll('[data-db]').forEach((c) => c.setAttribute('aria-pressed', c === dbGomb));
+    }
+    frissit();
+  });
+  inditGomb.addEventListener('click', () => {
+    const evek = new Set(valasztott);
+    const cim = evek.size === 1 ? `OSZTV ${[...evek][0]}` : KORABBI_MODOK[mod].cim;
+    korabbiKor({ evek: evek.size === evLista.length ? null : evek, mod, db, cim });
+  });
+  frissit();
+}
+
+/** #korabbi=<arg>: 2026 (egy év), ismetlodo, fogalom, uj, mind, f:<fogalom> */
+function korabbiLink(arg) {
+  if (!SZ.korabbi) return false;
+  if (/^\d{4}$/.test(arg) && SZ.korabbi.evek.some((e) => e.ev === Number(arg))) {
+    return korabbiKor({ evek: new Set([Number(arg)]), cim: `OSZTV ${arg}` });
+  }
+  if (KORABBI_MODOK[arg]) return korabbiKor({ mod: arg, cim: KORABBI_MODOK[arg].cim });
+  if (arg.startsWith('f:')) return korabbiKor({ f: arg.slice(2), db: 'mind', cim: arg.slice(2) });
+  return false;
+}
+
+/* =========================================================================
+ * 8. ÚTVONAL
  * #               menü
  * #verseny        próbaverseny beállítása       #fut   a futó próbaverseny
  * #tema           témagyakorlás beállítása      #tema=<téma vagy rész>   azonnal indul
@@ -1368,6 +1643,8 @@ function viewSzamolasBeallitas() {
  * #hibak          a hibalista ismétlése         #gyenge   10 kérdés a gyenge témákból
  * #erintetlen     10 kérdés a még nem gyakorolt témákból
  *                 (ha nincs mit, a menü jön)
+ * #korabbi        korábbi versenyek (rendszerüzemeltető)   #korabbi=2026 | ismetlodo |
+ *                 fogalom | uj | mind | f:<fogalom>        20 kérdés (a fogalomból mind)
  * ========================================================================= */
 function route() {
   let hash = '';
@@ -1397,6 +1674,8 @@ function route() {
   else if (view === 'erintetlen') { if (!erintetlenKor()) viewMenu(); }
   else if (view === 'szamolas' && arg && GENERATOROK.some((g) => g.id === arg)) szamolasKor(new Set([arg]));
   else if (view === 'szamolas') viewSzamolasBeallitas();
+  else if (view === 'korabbi' && arg) { if (!korabbiLink(arg)) viewKorabbi(); }
+  else if (view === 'korabbi') viewKorabbi();
   else viewMenu();
 
   window.scrollTo(0, 0);

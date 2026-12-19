@@ -14,7 +14,7 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 | Linux parancstár | `linux/` | 60 kártya, jogosultság-jelzés, saját adatok behelyettesítése, chmod-kalkulátor |
 | Jegyzetek | `jegyzetek/` | tantárgyankénti vázlatok, a végükön kvíz az adott témából |
 | Gyakorló | `gyakorlo/` | kvíz és próbavizsga (szabadon választható témák és kérdésszám), IOS-terminál, alhálózat-számítás, tanulókártyák (Leitner) |
-| Versenyfelkészítő | `verseny/` | OSZTV írásbeli, két szakmához. **Rendszerüzemeltető** (alapértelmezett): 60 kérdés, 60 perc, 120 pont, négy részben (alapismeretek, hálózatok, Windows Server és Linux, felhő). **Infokommunikációs:** 4 × 20 kérdés, 4 × 30 perc. Mindkettőhöz témagyakorlás és végtelen számolós feladat. A rendszerüzemeltetőnél párosítás, kiegészítés és szakmai angol is, külön gyakorolhatóan. Ajánlott gyakorlás: hibalista, gyenge és még nem gyakorolt témák |
+| Versenyfelkészítő | `verseny/` | OSZTV írásbeli, két szakmához. **Rendszerüzemeltető** (alapértelmezett): 60 kérdés, 60 perc, 120 pont, négy részben (alapismeretek, hálózatok, Windows Server és Linux, felhő). **Infokommunikációs:** 4 × 20 kérdés, 4 × 30 perc. Mindkettőhöz témagyakorlás és végtelen számolós feladat. A rendszerüzemeltetőnél párosítás, kiegészítés és szakmai angol is, külön gyakorolhatóan, valamint a 2022–2026-os versenyek kérdései statisztikával (Korábbi versenyek). Ajánlott gyakorlás: hibalista, gyenge és még nem gyakorolt témák |
 | Statisztika | `statisztika/` | a Gyakorló és a Versenyfelkészítő eredményei egy helyen: napi aktivitás, sorozat, felkészültség-becslés a versenyre, próbaverseny- és próbavizsga-előzmények, témánkénti eredmény trenddel |
 | Osztály | `osztaly/` | most hányadik óra, csengetési rend, visszaszámlálók, belépve hirdetések és mai órák |
 | Naptár, Órarend | `naptar/`, `orarend/` | belépés és jóváhagyás után, élő frissítéssel |
@@ -78,6 +78,28 @@ szakmánként külön):
   van mit ismételni.
 * Az ajánlás szabályai a `verseny/ajanlo.js`-ben vannak, egységtesztekkel.
 
+## Versenyfelkészítő: korábbi versenyek
+
+A rendszerüzemeltetői versenyfelkészítő „Korábbi versenyek” csempéje (`verseny/#korabbi`) a
+2022 és 2026 közötti öt írásbeli forduló mind a 708 kérdését feldolgozza:
+
+* **Saját szöveggel.** A kérdések ugyanazt a tudást kérik, és ugyanaz a helyes válasz, de a
+  megfogalmazás, a rossz válaszok és a magyarázat saját: a hivatalos feladatlap szövege nem
+  kerül a nyilvános repóba. Ahol a hivatalos megoldókulcs hibás volt, a magyarázat jelzi.
+* **Ismétlődés.** Ha ugyanaz a kérdés több évben is szerepelt, egy kérdés lesz belőle az
+  összes előfordulással (78 ilyen van). Minden kérdés fogalmat is kapott (pl. OSPF, NAT,
+  DHCP), így látszik a hasonló kérdések visszatérése is: 2026-ban a kérdések 87%-a olyan
+  fogalomról szólt, amely korábban már szerepelt.
+* **Statisztika:** évenként, mennyi ismétlődött; téma × év hőtérkép; az ismétlődő kérdések
+  listája; a visszatérő fogalmak évek szerint; a feladatsorok felépítése.
+* **Gyakorlás:** évenként, csak az ismétlődők, csak a visszatérő fogalmak, vagy csak a
+  2025-ben és 2026-ban is előforduló fogalmak; fogalmanként egy kattintással. A kérdések a
+  rendszerüzemeltetői bank részei, ezért a témagyakorlásban és a próbaversenyben is
+  megjelennek, a próbaverseny pedig csak ezekből is összeállítható. A kérdés fejléce mutatja,
+  melyik évben szerepelt (pl. „OSZTV 2024, 2025”).
+* A statisztika számítása a `verseny/korabbi.js`-ben van; a teszt ellenőrzi, hogy mind a
+  708 előfordulás pontosan egyszer szerepel.
+
 ## Statisztika
 
 A `statisztika/` oldal a Gyakorló és a Versenyfelkészítő eredményeit mutatja egy helyen.
@@ -120,6 +142,7 @@ Minden adatfájl elején ott a formátum leírása.
 | Versenykérdés, infokommunikációs (több helyes válasszal is) | `verseny/feladatok.js` |
 | Versenykérdés, rendszerüzemeltető (és a közös kérdések átvétele) | `verseny/feladatok-rsz.js` |
 | Párosítás, kiegészítés és szakmai angol (rendszerüzemeltető) | `verseny/feladatok-rsz-tipusok.js` |
+| A korábbi versenyek kérdései saját szöveggel, előfordulással és fogalommal (rendszerüzemeltető) | `verseny/feladatok-korabbi.js` |
 | Számolós versenyfeladat (új számokkal minden alkalommal) | `verseny/generatorok.js` |
 | Csengetési rend, közös visszaszámlálók | `kozos/adatok.js` |
 

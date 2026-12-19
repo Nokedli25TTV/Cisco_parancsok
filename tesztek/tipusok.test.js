@@ -10,7 +10,7 @@ const { betolt } = require('./betolto.js');
 
 const { RSZ_TIPUSOS, RSZ_TEMAK, RSZ_KERDESEK, RSZ_SAJAT, VERSENY_KERDESEK, TANANYAG_KERDESEK, Ertekeles } = betolt(
   ['verseny/feladatok.js', 'verseny/generatorok.js', 'kozos/tananyag-kerdesek.js',
-    'verseny/feladatok-rsz-tipusok.js', 'verseny/feladatok-rsz.js', 'verseny/ertekeles.js'],
+    'verseny/feladatok-rsz-tipusok.js', 'verseny/feladatok-korabbi.js', 'verseny/feladatok-rsz.js', 'verseny/ertekeles.js'],
   ['RSZ_TIPUSOS', 'RSZ_TEMAK', 'RSZ_KERDESEK', 'RSZ_SAJAT', 'VERSENY_KERDESEK', 'TANANYAG_KERDESEK', 'Ertekeles']
 );
 

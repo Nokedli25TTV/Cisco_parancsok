@@ -114,7 +114,7 @@ test('a hibalista a többször elrontottat és a régebbit adja elöl, a töröl
 
 test('a rendszerüzemeltető minden kérdése hibalistára vehető: egyedi az id-je', () => {
   const V = betolt(
-    ['verseny/feladatok.js', 'verseny/generatorok.js', 'kozos/tananyag-kerdesek.js', 'verseny/feladatok-rsz-tipusok.js', 'verseny/feladatok-rsz.js'],
+    ['verseny/feladatok.js', 'verseny/generatorok.js', 'kozos/tananyag-kerdesek.js', 'verseny/feladatok-rsz-tipusok.js', 'verseny/feladatok-korabbi.js', 'verseny/feladatok-rsz.js'],
     ['RSZ_KERDESEK', 'RSZ_GENERATOROK', 'VERSENY_KERDESEK']
   );
   for (const lista of [V.RSZ_KERDESEK, V.VERSENY_KERDESEK]) {
