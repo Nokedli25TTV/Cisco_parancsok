@@ -83,8 +83,7 @@
 
   const ora = most.getHours();
   const koszon = ora >= 5 && ora < 10 ? 'Jó reggelt' : ora >= 10 && ora < 18 ? 'Szia' : 'Jó estét';
-  const fiok = store.get('hub-fiok', null);
-  $('dbKoszon').textContent = fiok && fiok.nev ? `${koszon}, ${Hub.keresztnev(fiok.nev)}!` : `${koszon}!`;
+  $('dbKoszon').textContent = `${koszon}!`;
 
   /* ---------- Állapot és a fő gomb ---------- */
   const kitoltve = futo ? futo.jelolt.filter((j) => Array.isArray(j) && j.length).length : 0;

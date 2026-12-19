@@ -16,14 +16,12 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 | Gyakorló | `gyakorlo/` | kvíz és próbavizsga (szabadon választható témák és kérdésszám), IOS-terminál, alhálózat-számítás, tanulókártyák (Leitner) |
 | Versenyfelkészítő | `verseny/` | OSZTV írásbeli, két szakmához. **Rendszerüzemeltető** (alapértelmezett): 60 kérdés, 60 perc, 120 pont, négy részben (alapismeretek, hálózatok, Windows Server és Linux, felhő). **Infokommunikációs:** 4 × 20 kérdés, 4 × 30 perc. Mindkettőhöz témagyakorlás és végtelen számolós feladat. A rendszerüzemeltetőnél párosítás, kiegészítés és szakmai angol is, külön gyakorolhatóan, valamint a 2022–2026-os versenyek kérdései statisztikával (Korábbi versenyek). Ajánlott gyakorlás: hibalista, gyenge és még nem gyakorolt témák |
 | Statisztika | `statisztika/` | a Gyakorló és a Versenyfelkészítő eredményei egy helyen: napi aktivitás, sorozat, felkészültség-becslés a versenyre, próbaverseny- és próbavizsga-előzmények, témánkénti eredmény trenddel |
-| Fiók | `belepes/` | regisztráció, belépés, profil; adminnak tagkezelés. A tanuláshoz nem kell |
 
 ## Használat
 
 * **Online:** az oldal a GitHub Pages-en fut, a `main` ágból.
 * **Net nélkül:** a `main` ág ZIP-je kicsomagolva, az `index.html` megnyitásával. A parancstárak, a
-  jegyzetek, a gyakorló, a versenyfelkészítő és a statisztika szerver nélkül is működik; csak a
-  belépéshez kell internet.
+  jegyzetek, a gyakorló, a versenyfelkészítő és a statisztika szerver nélkül is működik.
 * **Helyben, fejlesztéshez:** a repó gyökerében `python3 -m http.server 8000`, majd
   `http://localhost:8000/`. Build lépés és telepítendő függőség nincs.
 
@@ -154,24 +152,11 @@ mert a repó nyilvános.
 **Figyelem:** a repó nyilvános. Név, órarend, dolgozatidőpont és más személyes adat nem kerülhet
 bele.
 
-## Fiók (Supabase)
-
-* Az adatbázis szerkezete és jogosultsági szabályai: `supabase/schema.sql`. Futtatás: Supabase ›
-  SQL Editor › az egész fájl bemásolása › Run. **Többször is lefuttatható**, adatot nem töröl; a
-  séma változása után újra le kell futtatni. Az `esemenyek`, `hirdetesek` és `orarend` táblát a
-  megszűnt Osztály, Naptár és Órarend oldal használta; az oldal már nem olvassa őket.
-* A `kozos/hub.js`-ben lévő kulcs a Supabase **nyilvános** (publishable) kulcsa, a böngészőbe szánták.
-  A védelmet az adatbázis sorszintű szabályai (RLS) adják. A titkos (`service_role`) kulcs soha nem
-  kerülhet a repóba.
-* A Supabase JavaScript-könyvtára rögzített verziójú saját másolatból töltődik:
-  [`kozos/vendor/`](kozos/vendor/README.md).
-
 ## Felépítés
 
 * `kozos/`: közös fejléc, menü és telefonos alsó sáv (`hub.js`), tervrendszer (`tema.css`,
   `hub.css`), az alsó sáv és a lapváltás stílusa (`navsav.css`), a kezdőlap (`kezdolap.css`,
-  `kezdolap.js`), a tanulási statisztika közös része (`haladas.js`), adatbázis-kapcsolat
-  (`fiok.js`), külső könyvtárak (`vendor/`)
+  `kezdolap.js`), a tanulási statisztika közös része (`haladas.js`)
 * Új menüpont: egy sor a `hub.js` `MENU` listájába (fejléc); ha telefonon is kell, a `ALSO`
   lista megfelelő paneljébe is (`panel: […]`), a rövid leírása pedig a `LEIRAS`-ba.
 * A parancstár motorja (`parancstar/app.js`) a Cisco- és a Linux-oldalt is kiszolgálja.

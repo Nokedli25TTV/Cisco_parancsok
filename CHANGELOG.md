@@ -17,6 +17,11 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
   velük a menüpontjaik, a kezdőlap „Osztály” része, a csengetési rend és a visszaszámlálók
   (`kozos/adatok.js`), az admin adatimportja és a csoportválasztás a fióknál. A telefonos
   alsó sáv négy elemű: Kezdőlap, Tanulás, Verseny, Több. Az adatbázis tábláihoz nem nyúltunk.
+- **Belépés:** a Fiók oldal (`belepes/`), a „Belépés” gomb, a Supabase-kapcsolat
+  (`kozos/fiok.js`, `kozos/vendor/`) és az adatbázis leírása (`supabase/schema.sql`) is
+  megszűnt, mert már egyik oldal sem használta. Az oldal külső szerverrel nem tart
+  kapcsolatot (a Google-betűkészleten kívül). A böngészőben maradt fiókadatokat
+  (név, munkamenet) az oldal törli; a tanulási eredmények maradnak.
 
 ### Új
 - **Témagyakorlás új beállítója** (Versenyfelkészítő, `#tema`): ugyanaz az elrendezés,
