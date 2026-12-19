@@ -13,6 +13,14 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
 ## [Kiadatlan]
 
 ### Új
+- **Témagyakorlás új beállítója** (Versenyfelkészítő, `#tema`): ugyanaz az elrendezés,
+  mint a Gyakorló kvízénél. Témák részenként jelölőnégyzettel (a rész fejléce az egész
+  részt kijelöli), témánként az eddigi eredmény és a szűréshez illő feladatszám;
+  kérdésszám léptetővel, csúszkával és gyors értékekkel (5–50, Mind); kapcsolók a
+  feladattípusokhoz, a szakmai angolhoz, a korábbi versenyek kérdéseihez és a számolós
+  feladatokhoz; összegzés és indítás (telefonon alul rögzítve). A beállítás szakmánként
+  megmarad. A beállító stílusa közös fájlba került (`kozos/beallito.css`), a Gyakorló és
+  a Verseny is ezt használja.
 - **Korábbi versenyek** (rendszerüzemeltető, `verseny/#korabbi`): a 2022–2026-os OSZTV
   írásbeli fordulók mind a 708 kérdése saját szöveggel, 617 bejegyzésben (az ismétlődők
   összevonva, 3 ábrás kérdés csak a statisztikában). Minden kérdésnél: előfordulások
