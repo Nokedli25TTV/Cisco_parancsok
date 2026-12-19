@@ -13,6 +13,22 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
 ## [Kiadatlan]
 
 ### Új
+- **Korábbi versenyek** (rendszerüzemeltető, `verseny/#korabbi`): a 2022–2026-os OSZTV
+  írásbeli fordulók mind a 708 kérdése saját szöveggel, 617 bejegyzésben (az ismétlődők
+  összevonva, 3 ábrás kérdés csak a statisztikában). Minden kérdésnél: előfordulások
+  (év, rész, sorszám), téma és fogalom.
+  - **Statisztika:** évenként, a kérdések hány százaléka szerepelt már korábban szó szerint
+    (11–22%) vagy fogalmában (68–87%); téma × év hőtérkép; 78 ismétlődő kérdés; visszatérő
+    fogalmak évek szerint (öt évben: OSPF, IPv6-címek, NAT, DHCP, alhálózatok, EtherChannel,
+    STP, trönk, VPN …); a feladatsorok felépítése évenként.
+  - **Gyakorlás:** év, ismétlődés, visszatérő fogalom és a 2025–2026-os fogalmak szerint,
+    fogalmanként is. A kérdések bekerültek a rendszerüzemeltetői bankba (témagyakorlás,
+    próbaverseny), a próbaversenynél „Csak a korábbi versenyek kérdései” választható. A
+    kérdés fejléce mutatja az évet.
+  - A hivatalos megoldókulcs elírását a magyarázat jelzi (kv-234: /21-es maszk).
+  - Az 5 válaszos kérdéseknél a billentyűzet e és 5 gombja is jelöl.
+  - Új fájlok: `verseny/feladatok-korabbi.js`, `verseny/korabbi.js`,
+    `tesztek/korabbi.test.js`.
 - **Statisztika oldal** (`statisztika/`, a menüben a Verseny után, telefonon a Tanulás
   panelen): a Gyakorló és a Versenyfelkészítő eredményei egy helyen. Csak az ezen az
   eszközön mentett, valódi adatot mutatja; ahol nincs adat, ott ezt írja ki.

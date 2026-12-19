@@ -9,7 +9,7 @@ const { betolt } = require('./betolto');
 
 const { VERSENY_SZAKMAK, Haladas } = betolt(
   ['verseny/feladatok.js', 'verseny/generatorok.js', 'kozos/tananyag-kerdesek.js', 'verseny/feladatok-rsz-tipusok.js',
-    'verseny/feladatok-rsz.js', 'verseny/szakmak.js', 'kozos/haladas.js'],
+    'verseny/feladatok-korabbi.js', 'verseny/feladatok-rsz.js', 'verseny/szakmak.js', 'kozos/haladas.js'],
   ['VERSENY_SZAKMAK', 'Haladas']
 );
 const SZ = Object.fromEntries(VERSENY_SZAKMAK.map((sz) => [sz.id, sz]));
