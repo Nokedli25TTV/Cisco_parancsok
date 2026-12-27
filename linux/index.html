@@ -6,6 +6,8 @@
   <meta name="color-scheme" content="dark light">
   <title>Linux parancstár</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐧</text></svg>">
+  <link rel="apple-touch-icon" href="../kozos/ikonok/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
 
   <!-- Mentett téma alkalmazása még a kirajzolás előtt (nincs villanás) -->
   <script>
@@ -19,11 +21,6 @@
       }
     } catch (e) { /* tárhely nem elérhető – marad a sötét téma */ }
   </script>
-
-  <!-- Betűtípusok: nem blokkolják a kirajzolást; net nélkül a rendszer betűkészlete marad -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 
   <link rel="stylesheet" href="../kozos/tema.css">
   <link rel="stylesheet" href="../parancstar/style.css">
@@ -111,5 +108,6 @@
   <script>const CATEGORIES = LINUX_CATEGORIES; const COMMANDS = LINUX_COMMANDS;</script>
   <script src="../parancstar/app.js"></script>
   <script src="../kozos/hub.js"></script>
+  <script src="../kozos/pwa.js"></script>
 </body>
 </html>

@@ -24,6 +24,17 @@ A hibakódok (K-01, B-02 …) a [kódauditra](docs/audit/03-kodaudit.md) utalnak
   (név, munkamenet) az oldal törli; a tanulási eredmények maradnak.
 
 ### Új
+- **Telepíthető alkalmazás, net nélküli működés (PWA):** az oldal tabletre, telefonra és gépre
+  is telepíthető, és minden lapja működik net nélkül, a próbaverseny is.
+  - A kezdőlap alján telepítőkártya: ahol a böngésző engedi, „Telepítés” gomb, iPaden és
+    iPhone-on útmutató; alatta látszik, hogy minden lap el van-e mentve. A telefonos „Több”
+    panel is ide visz (eddig a ZIP-et töltötte le; az a kártya alatt maradt meg).
+  - Netkapcsolattal mindig a friss oldal jön, a mentett másolat csak net nélkül vagy nem
+    válaszoló hálózatnál (3 másodperc) lép be. Verziószámot nem kell léptetni.
+  - A betűtípusok az oldallal együtt töltődnek be (`kozos/betuk/`), így net nélkül is
+    ugyanaz a megjelenés, és az oldal már a Google szerverét sem hívja.
+  - Új fájlok: `sw.js`, `manifest.webmanifest`, `kozos/pwa.js`, `kozos/ikonok/`,
+    `kozos/betuk/`, `tesztek/pwa.test.js`.
 - **Témagyakorlás új beállítója** (Versenyfelkészítő, `#tema`): ugyanaz az elrendezés,
   mint a Gyakorló kvízénél. Témák részenként jelölőnégyzettel (a rész fejléce az egész
   részt kijelöli), témánként az eddigi eredmény és a szűréshez illő feladatszám;

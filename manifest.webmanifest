@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Osztályoldal",
+  "short_name": "Osztályoldal",
+  "description": "Cisco- és Linux-parancstár, jegyzetek, gyakorló és OSZTV-versenyfelkészítő, net nélkül is.",
+  "lang": "hu",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#181b21",
+  "theme_color": "#1c2026",
+  "categories": ["education"],
+  "icons": [
+    { "src": "kozos/ikonok/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "kozos/ikonok/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "kozos/ikonok/ikon-maszk-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Versenyfelkészítő", "short_name": "Verseny", "url": "verseny/" },
+    { "name": "Gyakorló", "url": "gyakorlo/" },
+    { "name": "Cisco parancstár", "short_name": "Cisco", "url": "parancstar/" },
+    { "name": "Linux parancstár", "short_name": "Linux", "url": "linux/" }
+  ]
+}

@@ -20,10 +20,29 @@ Az irány és a lépések: [0. fázis – projektállapot-felmérés](docs/audit
 ## Használat
 
 * **Online:** az oldal a GitHub Pages-en fut, a `main` ágból.
-* **Net nélkül:** a `main` ág ZIP-je kicsomagolva, az `index.html` megnyitásával. A parancstárak, a
+* **Alkalmazásként, net nélkül is:** a kezdőlap alján a „Telepítsd alkalmazásként” kártyáról
+  (részletek: [Telepítés](#telepítés-és-net-nélküli-használat)).
+* **Fájlból:** a `main` ág ZIP-je kicsomagolva, az `index.html` megnyitásával. A parancstárak, a
   jegyzetek, a gyakorló, a versenyfelkészítő és a statisztika szerver nélkül is működik.
 * **Helyben, fejlesztéshez:** a repó gyökerében `python3 -m http.server 8000`, majd
   `http://localhost:8000/`. Build lépés és telepítendő függőség nincs.
+
+## Telepítés és net nélküli használat
+
+Az oldal telepíthető webalkalmazás (PWA): külön ikonról, böngészősáv nélkül nyílik, és minden
+lapja működik net nélkül is.
+
+* **Android, Windows, Mac, Linux (Chrome, Edge):** a kezdőlap alján a „Telepítés” gomb. Ha nem
+  látszik, a böngésző menüjében van a telepítés.
+* **iPad, iPhone:** a Megosztás menüben a Főképernyőhöz adás. Utána **egyszer netkapcsolattal
+  is meg kell nyitni az új ikonról**, mert a telepített alkalmazás a Safaritól külön tárol.
+* **Ellenőrzés:** a kártyán zöld pont és a „Net nélkül is kész” felirat jelzi, hogy minden lap
+  el van mentve (kb. 1,7 MB).
+* **Eredmények:** eszközönként külön maradnak, a gép és a tablet között nincs szinkron.
+* **Frissítés:** netkapcsolattal mindig a friss oldal jelenik meg, és a mentett másolat a
+  háttérben követi (legfeljebb 10 percenként). Tartalom szerkesztésekor nincs vele teendő.
+* **Új fájlnál** (szkript, stílus, lap, betű): fel kell venni a `sw.js` `FAJLOK` listájára.
+  Ha kimarad, a `tesztek/pwa.test.js` jelzi.
 
 ## Kezdőlap és navigáció
 
@@ -156,7 +175,9 @@ bele.
 
 * `kozos/`: közös fejléc, menü és telefonos alsó sáv (`hub.js`), tervrendszer (`tema.css`,
   `hub.css`), az alsó sáv és a lapváltás stílusa (`navsav.css`), a kezdőlap (`kezdolap.css`,
-  `kezdolap.js`), a tanulási statisztika közös része (`haladas.js`)
+  `kezdolap.js`), a tanulási statisztika közös része (`haladas.js`), a betűtípusok (`betuk/`,
+  SIL Open Font License) és az alkalmazás ikonjai (`ikonok/`)
+* `manifest.webmanifest`, `sw.js`, `kozos/pwa.js`: telepítés és net nélküli működés
 * Új menüpont: egy sor a `hub.js` `MENU` listájába (fejléc); ha telefonon is kell, a `ALSO`
   lista megfelelő paneljébe is (`panel: […]`), a rövid leírása pedig a `LEIRAS`-ba.
 * A parancstár motorja (`parancstar/app.js`) a Cisco- és a Linux-oldalt is kiszolgálja.
@@ -171,7 +192,7 @@ bele.
   versenykérdések szerkezetét és pontozhatóságát (mindkét szakmáét, azt is, hogy a rendszerüzemeltetői
   próba minden részéhez elég kérdés van), a párosítós és kiegészítős feladatokat és a pontozásukat,
   az ajánlót (hibalista, gyenge témák), a statisztika számításait (napló, sorozat, trend,
-  becslés), a közös kérdésbankot és a bekötéseit (Gyakorló, Verseny, jegyzetek), és minden
+  becslés), a net nélküli mentés fájllistáját, a közös kérdésbankot és a bekötéseit (Gyakorló, Verseny, jegyzetek), és minden
   számolós generátort 400-szor lefuttatnak (négy különböző, értelmes válasz, ép ábra). Kérdés,
   jegyzet vagy generátor szerkesztése után futtasd le.
 * Ütemterv: [technikai fejlesztési terv](docs/audit/05-fejlesztesi-terv.md). A következő lépés

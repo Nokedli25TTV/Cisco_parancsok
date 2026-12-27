@@ -267,7 +267,43 @@
   text-align: center;
 }
 
-.db-zip { margin-top: 30px; }
+/* Telepítés alkalmazásként, net nélküli használat (kozos/pwa.js tölti ki) */
+.db-tel {
+  --tone: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 34px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  scroll-margin: 90px;
+}
+.db-tel-text { flex: 1; min-width: 0; }
+.db-tel-cim { font-size: 17px; font-weight: 600; }
+.db-tel .db-card-desc { margin-top: 2px; max-width: 78ch; }
+.db-tel-allapot {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--fg-muted);
+  font-size: 14px;
+}
+.db-tel-allapot::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fg-faint);
+}
+.db-tel[data-allapot="kesz"] .db-tel-allapot::before { background: var(--t-ok); }
+.db-tel[data-allapot="hiba"] .db-tel-allapot::before { background: var(--t-bad); }
+
+.db-zip { margin-top: 18px; }
 
 /* ---------- 4. Belépő animáció (csak ha a mozgás nincs csökkentve) ---------- */
 @keyframes db-be {
@@ -324,7 +360,9 @@
   .db-quick .db-row { gap: 8px; }
   .db-quick .db-row-icon { width: 34px; height: 34px; border-radius: 10px; }
   .db-quick .db-row-text b { font-size: 14px; }
-  .db-zip { margin-top: 24px; }
+  .db-tel { flex-wrap: wrap; align-items: flex-start; margin-top: 28px; padding: 18px; border-radius: 18px; }
+  .db-tel-text { flex-basis: calc(100% - 80px); }
+  .db-tel .btn { width: 100%; }
 }
 
 @media (max-width: 520px) {
