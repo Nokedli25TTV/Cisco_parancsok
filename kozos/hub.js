@@ -146,9 +146,9 @@ const Hub = (() => {
       <li><button class="sheet-item" type="button" data-tema style="--tone: var(--cat-iot)">
         <span class="sheet-icon">${ikon('tema', 'bn-icon')}</span>
         <span class="sheet-text"><b>Téma váltása</b><small>Világos vagy sötét megjelenés</small></span></button></li>
-      <li><a class="sheet-item" href="https://github.com/Nokedli25TTV/Cisco_parancsok/archive/refs/heads/main.zip" style="--tone: var(--cat-alapok)">
+      <li><a class="sheet-item" href="${root}/#telepites" style="--tone: var(--cat-alapok)">
         <span class="sheet-icon">${ikon('letoltes', 'bn-icon')}</span>
-        <span class="sheet-text"><b>Letöltés net nélküli használatra</b><small>Az egész oldal ZIP-ben</small></span>
+        <span class="sheet-text"><b>Telepítés, net nélküli használat</b><small>Alkalmazásként vagy ZIP-ben</small></span>
         ${ikon('nyil', 'bn-icon sheet-chevron')}</a></li>`;
     return `
       <section class="sheet" id="sheet-${e.id}" role="dialog" aria-labelledby="sheet-${e.id}-cim" hidden>
